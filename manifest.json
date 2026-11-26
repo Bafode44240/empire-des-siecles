@@ -1,0 +1,10 @@
+JSON
+{
+  "name": "Empire des Siècles",
+  "short_name": "Empire",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1d2e1f",
+  "theme_color": "#1d2e1f"
+}

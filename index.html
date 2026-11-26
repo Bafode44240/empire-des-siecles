@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<title>Empire des Siècles — An 0</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2e1f; font-family: 'Segoe UI', system-ui, sans-serif; color: #f6ead4; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+
+  /* HUD Supérieur (adapté aux encoches mobiles) */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    right: max(10px, env(safe-area-inset-right));
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    pointer-events: none; z-index: 10; flex-wrap: wrap;
+  }
+  .pill {
+    pointer-events: auto;
+    background: linear-gradient(180deg, rgba(46,33,20,0.94), rgba(28,20,12,0.96));
+    border: 1.5px solid #9c7538;
+    border-radius: 14px;
+    padding: 6px 12px;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    font-size: 13px; font-weight: 600;
+  }
+  .badge-era { background: #26549c; border: 1px solid #d8b25c; color: #fff; padding: 2px 7px; border-radius: 8px; font-size: 11px; }
+  .res-rate { color: #52e396; font-size: 11px; font-weight: 700; }
+  .builder-busy { color: #f5a623; }
+
+  /* Message d'alerte flottant */
+  #toast {
+    position: fixed; top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: 50%; transform: translateX(-50%);
+    background: rgba(34, 22, 12, 0.96); border: 1.5px solid #f7d588;
+    color: #f7d588; padding: 8px 16px; border-radius: 12px;
+    font-size: 13px; font-weight: 700; z-index: 30;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+  }
+  #toast.show { opacity: 1; }
+
+  /* HUD Inférieur */
+  .hud-bottom {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none; z-index: 10;
+  }
+  .btn-main {
+    pointer-events: auto;
+    background: linear-gradient(180deg, #d79a3e, #9e671d);
+    border: 2px solid #f7d588;
+    color: #1f1409; font-weight: 800; font-size: 14px;
+    padding: 10px 18px; border-radius: 14px;
+    cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+  }
+  .btn-main:active { transform: scale(0.96); }
+
+  .zoom-controls {
+    pointer-events: auto; display: flex; flex-direction: column; gap: 6px;
+  }
+  .btn-icon {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: rgba(36,26,16,0.94); border: 1.5px solid #9c7538;
+    color: #f6ead4; font-size: 17px; font-weight: bold; cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+  }
+
+  /* Barre d'action bâtiment sélectionné */
+  .sel-bar {
+    pointer-events: auto;
+    background: linear-gradient(180deg, rgba(44,31,19,0.97), rgba(24,17,10,0.98));
+    border: 1.5px solid #d8b25c; border-radius: 16px;
+    padding: 10px 14px; display: none; align-items: center; gap: 10px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+  }
+  .sel-bar.visible { display: flex; }
+  .btn-action {
+    background: #2b579a; border: 1px solid #8eb8f5; color: #fff;
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-action.gold { background: linear-gradient(180deg, #d79a3e, #9e671d); border-color: #f7d588; color: #1f1409; }
+  .btn-close { background: transparent; border: none; color: #cbb592; font-size: 18px; cursor: pointer; padding: 0 4px; }
+
+  /* Menu Construction */
+  .build-drawer {
+    position: fixed;
+    bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px));
+    left: max(12px, env(safe-area-inset-left));
+    background: rgba(32,23,14,0.97); border: 1.5px solid #d8b25c; border-radius: 16px;
+    padding: 10px; display: none; gap: 8px; flex-wrap: wrap; max-width: 92vw;
+    z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+  }
+  .build-drawer.open { display: flex; }
+  .build-card {
+    background: rgba(58,42,26,0.9); border: 1px solid #9c7538; border-radius: 12px;
+    padding: 8px 12px; cursor: pointer; min-width: 150px;
+  }
+  .build-card:hover { border-color: #f7d588; }
+  .build-card.disabled { opacity: 0.48; cursor: not-allowed; border-color: #5a4630; }
+  .build-card h4 { font-size: 13px; color: #f7d588; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
+  .build-card p { font-size: 11px; color: #d8c7ab; margin-top: 2px; }
+
+  /* Avertissement orientation portrait */
+  #portrait-warn {
+    display: none; position: fixed; inset: 0; background: #1a130c; z-index: 999;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+    flex-direction: column; gap: 12px;
+  }
+  @media (orientation: portrait) and (max-width: 768px) {
+    #portrait-warn { display: flex; }
+  }
+</style>
+</head>
+<body>
+
+<div id="portrait-warn">
+  <div style="font-size:40px;">📱🔄</div>
+  <h2>Passe en mode paysage</h2>
+  <p style="color:#cbb592;font-size:14px;">Tourne ton écran à l'horizontale pour jouer à Empire des Siècles.</p>
+</div>
+
+<div id="toast"></div>
+
+<div class="hud-top">
+  <div class="pill">
+    <span>🏛️ <strong>AN <span id="ui-year">0</span></strong></span>
+    <span class="badge-era" id="ui-era">Bois & Chaume</span>
+    <span style="opacity:0.4;">|</span>
+    <span id="ui-builder">👷 1/1</span>
+  </div>
+  <div class="pill">
+    <span>🪵 <span id="ui-wood">600</span>/<span id="ui-cap">800</span> <span class="res-rate" id="ui-wood-rate">+0.0/s</span></span>
+    <span style="opacity:0.4;">|</span>
+    <span>🌾 <span id="ui-food">600</span>/<span id="ui-cap2">800</span> <span class="res-rate" id="ui-food-rate">+0.0/s</span></span>
+  </div>
+</div>
+
+<canvas id="game"></canvas>
+
+<div class="build-drawer" id="build-drawer"></div>
+
+<div class="hud-bottom">
+  <button class="btn-main" id="btn-build">🔨 Bâtir</button>
+
+  <div class="sel-bar" id="sel-bar">
+    <div>
+      <div style="font-weight:800;font-size:14px;color:#f7d588;" id="sel-title">Palais</div>
+      <div style="font-size:11px;color:#d8c7ab;" id="sel-sub">Niveau 1</div>
+    </div>
+    <button class="btn-action gold" id="btn-upgrade">⬆️ Améliorer</button>
+    <button class="btn-action" id="btn-move">✥ Déplacer</button>
+    <button class="btn-close" id="btn-deselect">✕</button>
+  </div>
+
+  <div class="zoom-controls">
+    <button class="btn-icon" id="btn-fullscreen" title="Plein écran">⛶</button>
+    <button class="btn-icon" id="zoom-in">+</button>
+    <button class="btn-icon" id="zoom-out">−</button>
+    <button class="btn-icon" id="zoom-reset" title="Recentrer sur le village">🗺️</button>
+  </div>
+</div>
+
+<script>
+const GRID_SIZE = 60;
+const TILE_W = 84;
+const TILE_H = 42;
+const GROUND_PATCH = 60; // Une seule texture douce étirée sur toute la carte
+
+const MAX_BUILDERS = 1;
+const TREE_MIN_MS = 10 * 60 * 60 * 1000;
+const TREE_MAX_MS = 15 * 60 * 60 * 1000;
+const MAX_TREES = 70;
+const SAVE_KEY = 'eds_save_60_v1';
+
+const CATALOG = {
+  palais: {
+    name: 'Palais',
+    fp: 3,
+    buildable: true,
+    maxCount: 1,
+    buildTime: 300, // 5 minutes
+    asset: './assets/palais_nv1.png',
+    scale: 1.25,
+    offsetY: 0.10,
+    costWood: 220,
+    costFood: 180,
+    prodWood: 1.5,
+    prodFood: 1.5,
+    capBonus: 350
+  },
+  bucherons: {
+    name: 'Camp de bûcherons',
+    fp: 2,
+    buildable: true,
+    maxCount: 1,
+    buildTime: 60, // 1 minute
+    asset: './assets/bucherons_nv1.png',
+    scale: 1.22,
+    offsetY: 0.08,
+    costWood: 90,
+    costFood: 60,
+    prodWood: 3.2,
+    prodFood: 0,
+    capBonus: 0
+  },
+  ferme: {
+    name: 'Ferme',
+    fp: 2,
+    buildable: true,
+    maxCount: 1,
+    buildTime: 60, // 1 minute
+    asset: './assets/ferme_nv1.png',
+    scale: 1.22,
+    offsetY: 0.08,
+    costWood: 80,
+    costFood: 70,
+    prodWood: 0,
+    prodFood: 3.2,
+    capBonus: 0
+  },
+  entrepot: {
+    name: 'Entrepôt',
+    fp: 2,
+    buildable: true,
+    maxCount: 1,
+    buildTime: 60, // 1 minute
+    asset: './assets/entrepot_nv1.png',
+    scale: 1.22,
+    offsetY: 0.08,
+    costWood: 110,
+    costFood: 80,
+    prodWood: 0,
+    prodFood: 0,
+    capBonus: 400
+  },
+  arbre: {
+    name: 'Arbre',
+    fp: 1,
+    buildable: false,
+    asset: './assets/arbre.png',
+    scale: 1.25,
+    offsetY: 0.08
+  }
+};
+
+const SPRITES = {};
+function loadSprite(key, src) {
+  const img = new Image();
+  img.onload = () => { SPRITES[key] = img; };
+  img.onerror = () => { SPRITES[key] = null; };
+  img.src = src;
+}
+Object.entries(CATALOG).forEach(([key, def]) => loadSprite(key, def.asset));
+loadSprite('sol', './assets/sol_an0.png');
+
+function randomTreeDelay() {
+  return TREE_MIN_MS + Math.random() * (TREE_MAX_MS - TREE_MIN_MS);
+}
+
+function generateInitialTrees() {
+  const list = [];
+  for (let i = 0; i < 36; i++) {
+    const gx = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
+    const gy = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
+    if (gx >= 24 && gx <= 36 && gy >= 24 && gy <= 36) continue;
+    if (!list.some(t => t.gx === gx && t.gy === gy)) list.push({ gx, gy });
+  }
+  return list;
+}
+
+// Bordure de forêt allégée pour la fluidité mobile
+const BORDER_TREES = [];
+for (let i = -1; i <= GRID_SIZE; i += 3) {
+  BORDER_TREES.push({ gx: i, gy: -1 });
+  BORDER_TREES.push({ gx: i, gy: GRID_SIZE });
+  BORDER_TREES.push({ gx: -1, gy: i });
+  BORDER_TREES.push({ gx: GRID_SIZE, gy: i });
+}
+
+function loadSave() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (raw && Array.isArray(raw.buildings) && Array.isArray(raw.trees)) return raw;
+  } catch (e) {}
+  return {
+    wood: 600,
+    food: 600,
+    buildings: [],
+    trees: generateInitialTrees(),
+    nextTreeSpawn: Date.now() + randomTreeDelay()
+  };
+}
+
+const saved = loadSave();
+
+const state = {
+  wood: saved.wood,
+  food: saved.food,
+  buildings: saved.buildings,
+  trees: saved.trees,
+  nextTreeSpawn: saved.nextTreeSpawn,
+  selectedId: null,
+  movingId: null,
+  placingType: null,
+  camX: 0,
+  camY: 0,
+  zoom: 0.72
+};
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      wood: state.wood,
+      food: state.food,
+      buildings: state.buildings,
+      trees: state.trees,
+      nextTreeSpawn: state.nextTreeSpawn
+    }));
+  } catch (e) {}
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+function resize() {
+  const w = window.innerWidth || 1280;
+  const h = window.innerHeight || 720;
+  const dpr = 1; // Optimisé pour 60 FPS sur mobile
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+function resetCamera() {
+  const w = window.innerWidth || 1280;
+  const h = window.innerHeight || 720;
+  state.zoom = 0.72;
+  state.camX = w / 2;
+  state.camY = h / 2 - (GRID_SIZE * (TILE_H / 2) * state.zoom);
+}
+resetCamera();
+
+function gridToScreen(gx, gy) {
+  return {
+    x: (gx - gy) * (TILE_W / 2) * state.zoom + state.camX,
+    y: (gx + gy) * (TILE_H / 2) * state.zoom + state.camY
+  };
+}
+
+function screenToGrid(sx, sy) {
+  const dx = (sx - state.camX) / state.zoom;
+  const dy = (sy - state.camY) / state.zoom;
+  const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2;
+  const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2;
+  return { gx, gy };
+}
+
+function getBusyBuilders() {
+  const now = Date.now();
+  return state.buildings.filter(b => b.buildEnd && b.buildEnd > now).length;
+}
+
+function getBuildingCount(type) {
+  return state.buildings.filter(b => b.type === type).length;
+}
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+function canPlace(fp, gx, gy, ignoreId = null) {
+  if (gx < 1 || gy < 1 || gx + fp > GRID_SIZE - 1 || gy + fp > GRID_SIZE - 1) return false;
+  for (const b of state.buildings) {
+    if (b.id === ignoreId) continue;
+    const bfp = CATALOG[b.type].fp;
+    if (gx < b.gx + bfp && gx + fp > b.gx && gy < b.gy + bfp && gy + fp > b.gy) return false;
+  }
+  for (const t of state.trees) {
+    if (gx < t.gx + 1 && gx + fp > t.gx && gy < t.gy + 1 && gy + fp > t.gy) return false;
+  }
+  return true;
+}
+
+function spawnRandomTree() {
+  if (state.trees.length >= MAX_TREES) return false;
+  for (let tries = 0; tries < 80; tries++) {
+    const gx = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
+    const gy = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
+    if (canPlace(1, gx, gy)) {
+      state.trees.push({ gx, gy });
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkTreeSpawn() {
+  const now = Date.now();
+  let changed = false;
+  while (now >= state.nextTreeSpawn && state.trees.length < MAX_TREES) {
+    if (!spawnRandomTree()) break;
+    state.nextTreeSpawn += randomTreeDelay();
+    changed = true;
+  }
+  if (now >= state.nextTreeSpawn) {
+    state.nextTreeSpawn = now + randomTreeDelay();
+    changed = true;
+  }
+  if (changed) saveGame();
+}
+checkTreeSpawn();
+setInterval(checkTreeSpawn, 60 * 1000);
+
+function getStats() {
+  const now = Date.now();
+  let prodWood = 0, prodFood = 0, cap = 800, maxLvl = 1;
+  for (const b of state.buildings) {
+    if (b.buildEnd && b.buildEnd > now) continue;
+    const d = CATALOG[b.type];
+    const mult = 1 + (b.level - 1) * 0.55;
+    prodWood += d.prodWood * mult;
+    prodFood += d.prodFood * mult;
+    cap += Math.round(d.capBonus * mult);
+    if (b.level > maxLvl) maxLvl = b.level;
+  }
+  return { prodWood, prodFood, cap, year: (maxLvl - 1) * 25 };
+}
+
+function drawMap() {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.fillStyle = '#1d2e1f';
+  ctx.fillRect(0, 0, w, h);
+
+  const sol = SPRITES.sol;
+  if (sol && sol.complete && sol.naturalWidth > 0) {
+    const c = gridToScreen(GRID_SIZE / 2, GRID_SIZE / 2);
+    const drawW = GROUND_PATCH * TILE_W * state.zoom * 1.04;
+    const drawH = GROUND_PATCH * TILE_H * state.zoom * 1.04;
+    ctx.drawImage(sol, c.x - drawW / 2, c.y - drawH / 2, drawW, drawH);
+  } else {
+    const pTop = gridToScreen(0, 0);
+    const pRight = gridToScreen(GRID_SIZE, 0);
+    const pBottom = gridToScreen(GRID_SIZE, GRID_SIZE);
+    const pLeft = gridToScreen(0, GRID_SIZE);
+    ctx.beginPath();
+    ctx.moveTo(pTop.x, pTop.y);
+    ctx.lineTo(pRight.x, pRight.y);
+    ctx.lineTo(pBottom.x, pBottom.y);
+    ctx.lineTo(pLeft.x, pLeft.y);
+    ctx.closePath();
+    ctx.fillStyle = '#4e6334';
+    ctx.fill();
+  }
+
+  // Grille discrète uniquement lors du placement / déplacement
+  if (state.placingType || state.movingId) {
+    ctx.strokeStyle = 'rgba(255, 245, 210, 0.16)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < GRID_SIZE; i++) {
+      const a = gridToScreen(i, 0), b = gridToScreen(i, GRID_SIZE);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      const c = gridToScreen(0, i), d = gridToScreen(GRID_SIZE, i);
+      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+    }
+  }
+}
+
+function drawFootprint(gx, gy, fp, fill, stroke) {
+  const p0 = gridToScreen(gx, gy);
+  const p1 = gridToScreen(gx + fp, gy);
+  const p2 = gridToScreen(gx + fp, gy + fp);
+  const p3 = gridToScreen(gx, gy + fp);
+  ctx.beginPath();
+  ctx.moveTo(p0.x, p0.y);
+  ctx.lineTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = 2.5; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+
+function drawTree(t, isBorder = false) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const center = gridToScreen(t.gx + 0.5, t.gy + 0.5);
+  const pad = 160 * state.zoom;
+  if (center.x < -pad || center.x > w + pad || center.y < -pad || center.y > h + pad) return;
+
+  const def = CATALOG.arbre;
+  const img = SPRITES.arbre;
+  const mult = isBorder ? 1.35 : 1;
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    const drawW = TILE_W * state.zoom * def.scale * mult;
+    const ratio = img.naturalHeight / img.naturalWidth;
+    const drawH = drawW * ratio;
+    const x = center.x - drawW / 2;
+    const bottomY = center.y + (TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
+    ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
+  } else {
+    const r = 13 * state.zoom * mult;
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(center.x, center.y + r * 0.3, r * 1.1, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4a2e18';
+    ctx.fillRect(center.x - 2 * state.zoom, center.y - r * 0.5, 4 * state.zoom, r * 0.8);
+    ctx.fillStyle = '#3b602a';
+    ctx.beginPath(); ctx.arc(center.x, center.y - r * 0.7, r, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function drawBuilding(b) {
+  const def = CATALOG[b.type];
+  const fp = def.fp;
+  const isSel = b.id === state.selectedId;
+  const now = Date.now();
+  const isBuilding = b.buildEnd && b.buildEnd > now;
+
+  drawFootprint(
+    b.gx, b.gy, fp,
+    isSel ? 'rgba(247, 213, 136, 0.28)' : 'rgba(65, 44, 20, 0.16)',
+    isSel ? '#f7d588' : 'rgba(72, 48, 22, 0.35)'
+  );
+
+  const center = gridToScreen(b.gx + fp / 2, b.gy + fp / 2);
+  const footprintWidth = fp * TILE_W * state.zoom;
+  const img = SPRITES[b.type];
+
+  ctx.save();
+  if (isBuilding) ctx.globalAlpha = 0.58;
+
+  if (img && img.complete && img.naturalWidth > 0) {
+    const drawW = footprintWidth * def.scale;
+    const ratio = img.naturalHeight / img.naturalWidth;
+    const drawH = drawW * ratio;
+    const x = center.x - drawW / 2;
+    const bottomY = center.y + (fp * TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
+    ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
+  } else {
+    const h = 34 * state.zoom;
+    drawFootprint(b.gx + 0.25, b.gy + 0.25, fp - 0.5, '#8b6334', '#3d2812');
+    ctx.fillStyle = '#d9b466';
+    ctx.beginPath();
+    ctx.arc(center.x, center.y - h * 0.4, footprintWidth * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  if (isBuilding) {
+    const totalMs = (b.buildTotal || def.buildTime) * 1000;
+    const leftMs = Math.max(0, b.buildEnd - now);
+    const pct = Math.min(1, 1 - leftMs / totalMs);
+    const bw = 96;
+    const bx = center.x - bw / 2;
+    const by = center.y - (fp * TILE_H * 0.65 * state.zoom) - 18;
+
+    ctx.fillStyle = 'rgba(20, 14, 8, 0.92)';
+    ctx.strokeStyle = '#f7d588';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, 22, 7);
+    else ctx.rect(bx, by, bw, 22);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#52e396';
+    ctx.fillRect(bx + 3, by + 15, (bw - 6) * pct, 4);
+
+    ctx.fillStyle = '#f7d588';
+    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`🔨 ${formatTime(leftMs / 1000)}`, center.x, by + 12);
+  } else if (isSel) {
+    const label = `${def.name.toUpperCase()} • Nv.${b.level}`;
+    ctx.font = 'bold 12px "Segoe UI", sans-serif';
+    const tw = ctx.measureText(label).width + 20;
+    const lx = center.x - tw / 2;
+    const ly = center.y - (fp * TILE_H * 0.85 * state.zoom) - 24;
+    ctx.fillStyle = 'rgba(28, 20, 12, 0.94)';
+    ctx.strokeStyle = '#f7d588';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(lx, ly, tw, 24, 8);
+    else ctx.rect(lx, ly, tw, 24);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#f7d588';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, center.x, ly + 16);
+  }
+}
+
+let hoverGrid = null;
+
+function render() {
+  drawMap();
+
+  const items = [];
+  BORDER_TREES.forEach(t => items.push({ kind: 'border', depth: t.gx + t.gy + 0.5, t }));
+  state.trees.forEach(t => items.push({ kind: 'tree', depth: t.gx + t.gy + 0.5, t }));
+  state.buildings.forEach(b => items.push({ kind: 'building', depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, b }));
+  items.sort((a, b) => a.depth - b.depth);
+
+  for (const it of items) {
+    if (it.kind === 'border') drawTree(it.t, true);
+    else if (it.kind === 'tree') drawTree(it.t, false);
+    else drawBuilding(it.b);
+  }
+
+  if (hoverGrid && (state.placingType || state.movingId)) {
+    const type = state.placingType || state.buildings.find(x => x.id === state.movingId).type;
+    const fp = CATALOG[type].fp;
+    const gx = Math.round(hoverGrid.gx - fp / 2);
+    const gy = Math.round(hoverGrid.gy - fp / 2);
+    const ok = canPlace(fp, gx, gy, state.movingId);
+    drawFootprint(gx, gy, fp, ok ? 'rgba(82, 227, 150, 0.35)' : 'rgba(235, 77, 75, 0.4)', ok ? '#52e396' : '#eb4d4b');
+  }
+
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+setInterval(() => {
+  const now = Date.now();
+  let finishedAny = false;
+  for (const b of state.buildings) {
+    if (b.buildEnd && now >= b.buildEnd) {
+      b.buildEnd = null;
+      finishedAny = true;
+      showToast(`✅ ${CATALOG[b.type].name} terminé !`);
+    }
+  }
+  if (finishedAny) {
+    saveGame();
+    refreshBuildDrawer();
+    if (state.selectedId) selectBuilding(state.selectedId);
+  }
+
+  const s = getStats();
+  state.wood = Math.min(s.cap, state.wood + s.prodWood * 0.25);
+  state.food = Math.min(s.cap, state.food + s.prodFood * 0.25);
+
+  document.getElementById('ui-wood').textContent = Math.floor(state.wood);
+  document.getElementById('ui-food').textContent = Math.floor(state.food);
+  document.getElementById('ui-cap').textContent = s.cap;
+  document.getElementById('ui-cap2').textContent = s.cap;
+  document.getElementById('ui-wood-rate').textContent = `+${s.prodWood.toFixed(1)}/s`;
+  document.getElementById('ui-food-rate').textContent = `+${s.prodFood.toFixed(1)}/s`;
+  document.getElementById('ui-year').textContent = s.year;
+
+  const freeBuilders = MAX_BUILDERS - getBusyBuilders();
+  const builderEl = document.getElementById('ui-builder');
+  builderEl.textContent = `👷 ${freeBuilders}/${MAX_BUILDERS}`;
+  builderEl.className = freeBuilders === 0 ? 'builder-busy' : '';
+}, 250);
+
+setInterval(saveGame, 5000);
+
+// Caméra, clics et zoom tactile à 2 doigts
+const pointers = new Map();
+let moved = false, lastX = 0, lastY = 0, pinchDist = 0;
+
+canvas.addEventListener('pointerdown', e => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    moved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    hoverGrid = screenToGrid(e.clientX, e.clientY);
+  } else if (pointers.size === 2) {
+    moved = true;
+    const pts = [...pointers.values()];
+    pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (pointers.has(e.pointerId)) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+  hoverGrid = screenToGrid(e.clientX, e.clientY);
+
+  if (pointers.size === 2) {
+    const pts = [...pointers.values()];
+    const newDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (pinchDist > 0) {
+      state.zoom = Math.max(0.28, Math.min(1.5, state.zoom * (newDist / pinchDist)));
+    }
+    pinchDist = newDist;
+    return;
+  }
+
+  if (pointers.size !== 1) return;
+  const dx = e.clientX - lastX;
+  const dy = e.clientY - lastY;
+  if (Math.hypot(dx, dy) > 5) moved = true;
+  if (moved && !state.placingType && !state.movingId) {
+    state.camX += dx;
+    state.camY += dy;
+  }
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+
+function handlePointerEnd(e) {
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) pinchDist = 0;
+}
+
+canvas.addEventListener('pointercancel', handlePointerEnd);
+canvas.addEventListener('pointerup', e => {
+  const wasSingle = pointers.size === 1;
+  handlePointerEnd(e);
+  if (!wasSingle || moved) return;
+
+  const g = screenToGrid(e.clientX, e.clientY);
+
+  if (state.placingType) {
+    const def = CATALOG[state.placingType];
+    if (getBusyBuilders() >= MAX_BUILDERS) {
+      showToast('👷 Ton paysan est déjà occupé sur un chantier !');
+      state.placingType = null;
+      return;
+    }
+    if (getBuildingCount(state.placingType) >= def.maxCount) {
+      showToast(`Limite atteinte : ${def.maxCount} ${def.name} maximum.`);
+      state.placingType = null;
+      return;
+    }
+    const gx = Math.round(g.gx - def.fp / 2);
+    const gy = Math.round(g.gy - def.fp / 2);
+    if (!canPlace(def.fp, gx, gy)) {
+      showToast('❌ Emplacement bloqué !');
+      return;
+    }
+    if (state.wood < def.costWood || state.food < def.costFood) {
+      showToast('❌ Pas assez de ressources !');
+      state.placingType = null;
+      return;
+    }
+    state.wood -= def.costWood;
+    state.food -= def.costFood;
+    const nb = {
+      id: Date.now(),
+      type: state.placingType,
+      gx, gy,
+      level: 1,
+      buildTotal: def.buildTime,
+      buildEnd: Date.now() + def.buildTime * 1000
+    };
+    state.buildings.push(nb);
+    state.placingType = null;
+    saveGame();
+    refreshBuildDrawer();
+    selectBuilding(nb.id);
+    showToast(`🔨 Construction lancée (${Math.round(def.buildTime / 60)} min)`);
+    return;
+  }
+
+  if (state.movingId) {
+    const b = state.buildings.find(x => x.id === state.movingId);
+    const fp = CATALOG[b.type].fp;
+    const gx = Math.round(g.gx - fp / 2);
+    const gy = Math.round(g.gy - fp / 2);
+    if (canPlace(fp, gx, gy, b.id)) {
+      b.gx = gx;
+      b.gy = gy;
+      saveGame();
+    }
+    state.movingId = null;
+    return;
+  }
+
+  let hit = null;
+  for (let i = state.buildings.length - 1; i >= 0; i--) {
+    const b = state.buildings[i];
+    const fp = CATALOG[b.type].fp;
+    if (g.gx >= b.gx - 0.3 && g.gx <= b.gx + fp + 0.3 && g.gy >= b.gy - 0.3 && g.gy <= b.gy + fp + 0.3) {
+      hit = b;
+      break;
+    }
+  }
+  selectBuilding(hit ? hit.id : null);
+});
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  state.zoom = Math.max(0.28, Math.min(1.5, state.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+}, { passive: false });
+
+function selectBuilding(id) {
+  state.selectedId = id;
+  const bar = document.getElementById('sel-bar');
+  if (!id) { bar.classList.remove('visible'); return; }
+  const b = state.buildings.find(x => x.id === id);
+  if (!b) { bar.classList.remove('visible'); return; }
+  const def = CATALOG[b.type];
+  const isBuilding = b.buildEnd && b.buildEnd > Date.now();
+  const upWood = Math.round(def.costWood * Math.pow(1.6, b.level));
+  const upFood = Math.round(def.costFood * Math.pow(1.6, b.level));
+  document.getElementById('sel-title').textContent = def.name;
+  document.getElementById('sel-sub').textContent = isBuilding
+    ? `En construction...`
+    : `Niveau ${b.level} • Coût Nv.${b.level + 1}: 🪵${upWood} 🌾${upFood}`;
+  document.getElementById('btn-upgrade').style.display = isBuilding ? 'none' : 'inline-block';
+  bar.classList.add('visible');
+}
+
+document.getElementById('btn-upgrade').onclick = () => {
+  const b = state.buildings.find(x => x.id === state.selectedId);
+  if (!b || (b.buildEnd && b.buildEnd > Date.now())) return;
+  if (getBusyBuilders() >= MAX_BUILDERS) {
+    showToast('👷 Ton paysan est déjà occupé !');
+    return;
+  }
+  const def = CATALOG[b.type];
+  const upWood = Math.round(def.costWood * Math.pow(1.6, b.level));
+  const upFood = Math.round(def.costFood * Math.pow(1.6, b.level));
+  if (state.wood < upWood || state.food < upFood) {
+    showToast('❌ Pas assez de ressources !');
+    return;
+  }
+  state.wood -= upWood;
+  state.food -= upFood;
+  b.level++;
+  b.buildTotal = def.buildTime;
+  b.buildEnd = Date.now() + def.buildTime * 1000;
+  saveGame();
+  selectBuilding(b.id);
+};
+
+document.getElementById('btn-move').onclick = () => {
+  if (state.selectedId) state.movingId = state.selectedId;
+};
+
+document.getElementById('btn-deselect').onclick = () => selectBuilding(null);
+
+document.getElementById('btn-fullscreen').onclick = () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+};
+
+document.getElementById('zoom-in').onclick = () => state.zoom = Math.min(1.5, state.zoom * 1.15);
+document.getElementById('zoom-out').onclick = () => state.zoom = Math.max(0.28, state.zoom * 0.85);
+document.getElementById('zoom-reset').onclick = resetCamera;
+
+const drawer = document.getElementById('build-drawer');
+function refreshBuildDrawer() {
+  drawer.innerHTML = '';
+  Object.entries(CATALOG).forEach(([key, def]) => {
+    if (!def.buildable) return;
+    const count = getBuildingCount(key);
+    const maxed = count >= def.maxCount;
+    const card = document.createElement('div');
+    card.className = 'build-card' + (maxed ? ' disabled' : '');
+    card.innerHTML = `
+      <h4><span>${def.name}</span><span>${count}/${def.maxCount}</span></h4>
+      <p>🪵 ${def.costWood} • 🌾 ${def.costFood} • ⏱️ ${Math.round(def.buildTime / 60)} min</p>
+    `;
+    card.onclick = () => {
+      if (maxed) { showToast(`Tu as déjà construit ton ${def.name}.`); return; }
+      if (getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 Ton paysan est déjà occupé !'); return; }
+      state.placingType = key;
+      drawer.classList.remove('open');
+    };
+    drawer.appendChild(card);
+  });
+}
+refreshBuildDrawer();
+
+document.getElementById('btn-build').onclick = () => {
+  refreshBuildDrawer();
+  drawer.classList.toggle('open');
+};
+</script>
+</body>
+</html>
