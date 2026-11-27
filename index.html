@@ -7,115 +7,606 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json">
-<title>Empire des Siècles — An 0</title>
+<title>Empire des Siècles</title>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #1d2e1f; font-family: 'Segoe UI', system-ui, sans-serif; color: #f6ead4; }
-  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  :root {
+    --gold: #f5d27a;
+    --gold-dark: #a67422;
+    --panel-bg: rgba(18, 15, 12, 0.84);
+    --panel-border: rgba(235, 194, 108, 0.45);
+    --text-main: #fbf3e4;
+    --text-muted: #c7b89c;
+  }
 
-  /* HUD Supérieur (adapté aux encoches mobiles) */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #141f15;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--text-main);
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+  }
+
+  /* ==================== ÉCRAN DE CHARGEMENT ==================== */
+  #splash {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: radial-gradient(circle at 50% 40%, #2c4728 0%, #111c12 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: max(22px, env(safe-area-inset-top)) 24px max(26px, env(safe-area-inset-bottom));
+    overflow: hidden;
+    transition: opacity 0.65s ease, visibility 0.65s ease;
+  }
+  #splash.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #splash-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    transform: scale(1.06);
+    animation: kenBurns 12s ease-out forwards;
+    z-index: 0;
+  }
+  @keyframes kenBurns {
+    from { transform: scale(1.08); }
+    to { transform: scale(1.0); }
+  }
+  #splash-vignette {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10,12,10,0.55) 0%, rgba(10,12,10,0.12) 42%, rgba(10,12,10,0.86) 100%);
+    z-index: 1;
+  }
+  .splash-header {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    margin-top: 6px;
+  }
+  .splash-title {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(26px, 5vw, 46px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(180deg, #fff5d1 0%, #f0c25d 55%, #b57c1e 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
+  }
+  .splash-sub {
+    margin-top: 4px;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #e9d9b8;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  }
+  .splash-loader {
+    position: relative;
+    z-index: 2;
+    width: min(440px, 84vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .splash-bar-track {
+    width: 100%;
+    height: 11px;
+    background: rgba(15, 12, 9, 0.82);
+    border: 1.5px solid rgba(245, 210, 122, 0.7);
+    border-radius: 999px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+    padding: 1.5px;
+  }
+  .splash-bar-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c68522 0%, #f8d87c 65%, #fff2c2 100%);
+    box-shadow: 0 0 12px rgba(245, 210, 122, 0.75);
+    transition: width 0.2s ease-out;
+  }
+  .splash-status {
+    font-size: 12px;
+    font-weight: 600;
+    color: #f3e4c3;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+    letter-spacing: 0.4px;
+  }
+
+  /* ==================== HUD SUPÉRIEUR ==================== */
   .hud-top {
     position: fixed;
     top: max(10px, env(safe-area-inset-top));
-    left: max(10px, env(safe-area-inset-left));
-    right: max(10px, env(safe-area-inset-right));
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    pointer-events: none; z-index: 10; flex-wrap: wrap;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 10;
   }
-  .pill {
+
+  /* Profil Empire (haut gauche) */
+  .empire-card {
     pointer-events: auto;
-    background: linear-gradient(180deg, rgba(46,33,20,0.94), rgba(28,20,12,0.96));
-    border: 1.5px solid #9c7538;
-    border-radius: 14px;
-    padding: 6px 12px;
-    display: flex; align-items: center; gap: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    font-size: 13px; font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    padding: 4px 14px 4px 5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   }
-  .badge-era { background: #26549c; border: 1px solid #d8b25c; color: #fff; padding: 2px 7px; border-radius: 8px; font-size: 11px; }
-  .res-rate { color: #52e396; font-size: 11px; font-weight: 700; }
-  .builder-busy { color: #f5a623; }
+  .crest {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #f3c867, #8a5a14);
+    border: 2px solid #fff0be;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #1c1207;
+    font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  }
+  .crest span:first-child { font-size: 8px; letter-spacing: 0.6px; opacity: 0.85; }
+  .crest span:last-child { font-size: 14px; }
+  .empire-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .empire-era {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--gold);
+    letter-spacing: 0.3px;
+  }
+  .empire-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+  }
+  .builder-busy { color: #ffae42; }
 
-  /* Message d'alerte flottant */
+  /* Jauges de ressources (haut droite) */
+  .res-group {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .res-gauge {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 108px;
+    height: 32px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 0 9px 0 28px;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.42);
+    overflow: visible;
+  }
+  .res-icon {
+    position: absolute;
+    left: -6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #3c2c1b, #1d140b);
+    border: 1.5px solid var(--gold);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+  }
+  .res-bar-bg {
+    position: absolute;
+    inset: 2px;
+    border-radius: 8px;
+    overflow: hidden;
+    z-index: 0;
+  }
+  .res-bar-fill {
+    height: 100%;
+    width: 50%;
+    opacity: 0.28;
+    transition: width 0.35s ease;
+  }
+  .res-gauge.wood .res-bar-fill { background: linear-gradient(90deg, #8b5a2b, #d4944c); }
+  .res-gauge.food .res-bar-fill { background: linear-gradient(90deg, #4b943a, #8be05a); }
+  .res-gauge.gold .res-bar-fill { background: linear-gradient(90deg, #c79118, #ffe169); }
+  .res-text {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .res-val {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  }
+  .res-rate {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #72f0a8;
+  }
+
+  /* ==================== TOAST ==================== */
   #toast {
-    position: fixed; top: max(62px, calc(env(safe-area-inset-top) + 52px)); left: 50%; transform: translateX(-50%);
-    background: rgba(34, 22, 12, 0.96); border: 1.5px solid #f7d588;
-    color: #f7d588; padding: 8px 16px; border-radius: 12px;
-    font-size: 13px; font-weight: 700; z-index: 30;
-    opacity: 0; pointer-events: none; transition: opacity 0.25s;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+    position: fixed;
+    top: max(62px, calc(env(safe-area-inset-top) + 52px));
+    left: 50%;
+    transform: translate(-50%, -8px);
+    background: rgba(20, 15, 10, 0.94);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    z-index: 45;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
   }
-  #toast.show { opacity: 1; }
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 
-  /* HUD Inférieur */
+  /* ==================== BOUTONS FLOTTANTS ✓ / ✕ ==================== */
+  #draft-actions {
+    position: fixed;
+    top: 0;
+    left: 0;
+    display: none;
+    gap: 14px;
+    z-index: 25;
+    pointer-events: none;
+    will-change: transform;
+  }
+  #draft-actions.visible { display: flex; }
+  .btn-draft {
+    pointer-events: auto;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: 2.5px solid #fff;
+    color: #fff;
+    font-size: 21px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .btn-draft:active { transform: scale(0.9); }
+  .btn-draft.confirm { background: linear-gradient(180deg, #3ad67b, #1a8c4a); }
+  .btn-draft.confirm.invalid { background: #5a5a5a; border-color: #bbb; opacity: 0.65; }
+  .btn-draft.cancel { background: linear-gradient(180deg, #f25c54, #b5261f); }
+
+  /* ==================== HUD INFÉRIEUR ==================== */
   .hud-bottom {
     position: fixed;
     bottom: max(12px, env(safe-area-inset-bottom));
     left: max(12px, env(safe-area-inset-left));
     right: max(12px, env(safe-area-inset-right));
-    display: flex; justify-content: space-between; align-items: flex-end;
-    pointer-events: none; z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 15;
   }
-  .btn-main {
+
+  .util-controls {
     pointer-events: auto;
-    background: linear-gradient(180deg, #d79a3e, #9e671d);
-    border: 2px solid #f7d588;
-    color: #1f1409; font-weight: 800; font-size: 14px;
-    padding: 10px 18px; border-radius: 14px;
-    cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+    display: flex;
+    gap: 8px;
   }
-  .btn-main:active { transform: scale(0.96); }
+  .btn-util {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--panel-border);
+    color: var(--text-main);
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    transition: transform 0.12s ease;
+  }
+  .btn-util:active { transform: scale(0.92); }
 
-  .zoom-controls {
-    pointer-events: auto; display: flex; flex-direction: column; gap: 6px;
+  /* Gros bouton Bâtir sous le pouce droit */
+  .btn-build-main {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 66px;
+    border-radius: 18px;
+    background: linear-gradient(160deg, #f2be58 0%, #b8771b 100%);
+    border: 2px solid #fff0be;
+    color: #1e1307;
+    font-weight: 900;
+    font-size: 11px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+    transition: transform 0.14s ease;
   }
-  .btn-icon {
-    width: 38px; height: 38px; border-radius: 11px;
-    background: rgba(36,26,16,0.94); border: 1.5px solid #9c7538;
-    color: #f6ead4; font-size: 17px; font-weight: bold; cursor: pointer;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
-  }
+  .btn-build-main span:first-child { font-size: 24px; line-height: 1.1; }
+  .btn-build-main:active { transform: scale(0.92); }
 
-  /* Barre d'action bâtiment sélectionné */
+  /* ==================== BARRE DE SÉLECTION BÂTIMENT ==================== */
   .sel-bar {
     pointer-events: auto;
-    background: linear-gradient(180deg, rgba(44,31,19,0.97), rgba(24,17,10,0.98));
-    border: 1.5px solid #d8b25c; border-radius: 16px;
-    padding: 10px 14px; display: none; align-items: center; gap: 10px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1.5px solid var(--gold);
+    border-radius: 18px;
+    padding: 8px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    transform: translateY(120px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   }
-  .sel-bar.visible { display: flex; }
-  .btn-action {
-    background: #2b579a; border: 1px solid #8eb8f5; color: #fff;
-    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  .sel-bar.visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
   }
-  .btn-action.gold { background: linear-gradient(180deg, #d79a3e, #9e671d); border-color: #f7d588; color: #1f1409; }
-  .btn-close { background: transparent; border: none; color: #cbb592; font-size: 18px; cursor: pointer; padding: 0 4px; }
+  .sel-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(255, 235, 190, 0.08);
+    border: 1px solid rgba(245, 210, 122, 0.3);
+    object-fit: contain;
+    padding: 3px;
+  }
+  .sel-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 110px;
+  }
+  .sel-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--gold);
+  }
+  .sel-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .btn-act {
+    border: none;
+    border-radius: 12px;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .btn-act:active { transform: scale(0.94); }
+  .btn-act.upgrade {
+    background: linear-gradient(180deg, #43d17f, #1e8f4e);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(30, 143, 78, 0.45);
+  }
+  .btn-act.upgrade.locked {
+    background: rgba(90, 82, 72, 0.85);
+    color: #d0c4b2;
+    box-shadow: none;
+  }
+  .btn-act.move {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+  }
+  .btn-close-sel {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 18px;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
 
-  /* Menu Construction */
-  .build-drawer {
+  /* ==================== TIROIR CONSTRUCTION (CARROUSEL BAS) ==================== */
+  .build-sheet {
     position: fixed;
-    bottom: max(68px, calc(env(safe-area-inset-bottom) + 56px));
-    left: max(12px, env(safe-area-inset-left));
-    background: rgba(32,23,14,0.97); border: 1.5px solid #d8b25c; border-radius: 16px;
-    padding: 10px; display: none; gap: 8px; flex-wrap: wrap; max-width: 92vw;
-    z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.7);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    background: linear-gradient(180deg, rgba(24, 18, 12, 0.96) 0%, rgba(14, 11, 8, 0.98) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1.5px solid var(--gold);
+    border-radius: 22px 22px 0 0;
+    padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.75);
+    transform: translateY(110%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .build-drawer.open { display: flex; }
+  .build-sheet.open {
+    transform: translateY(0);
+  }
+  .build-sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .build-sheet-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .btn-sheet-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--panel-border);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .build-carousel {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .build-carousel::-webkit-scrollbar { display: none; }
+
   .build-card {
-    background: rgba(58,42,26,0.9); border: 1px solid #9c7538; border-radius: 12px;
-    padding: 8px 12px; cursor: pointer; min-width: 150px;
+    flex: 0 0 156px;
+    background: linear-gradient(180deg, rgba(52, 39, 25, 0.85) 0%, rgba(30, 22, 14, 0.92) 100%);
+    border: 1px solid rgba(235, 194, 108, 0.35);
+    border-radius: 16px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.15s ease;
   }
-  .build-card:hover { border-color: #f7d588; }
-  .build-card.disabled { opacity: 0.48; cursor: not-allowed; border-color: #5a4630; }
-  .build-card h4 { font-size: 13px; color: #f7d588; margin-bottom: 3px; display: flex; justify-content: space-between; gap: 8px; }
-  .build-card p { font-size: 11px; color: #d8c7ab; margin-top: 2px; }
+  .build-card:active { transform: scale(0.95); }
+  .build-card.disabled {
+    opacity: 0.45;
+    filter: grayscale(0.4);
+  }
+  .build-card-top {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .build-card-badge {
+    background: rgba(0, 0, 0, 0.45);
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: var(--gold);
+  }
+  .build-card-img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+  }
+  .build-card-name {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .build-card-costs {
+    display: flex;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #f3e2be;
+    background: rgba(0, 0, 0, 0.38);
+    padding: 3px 8px;
+    border-radius: 8px;
+  }
 
   /* Avertissement orientation portrait */
   #portrait-warn {
-    display: none; position: fixed; inset: 0; background: #1a130c; z-index: 999;
-    align-items: center; justify-content: center; text-align: center; padding: 24px;
-    flex-direction: column; gap: 12px;
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #121812;
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    flex-direction: column;
+    gap: 12px;
   }
   @media (orientation: portrait) and (max-width: 768px) {
     #portrait-warn { display: flex; }
@@ -124,64 +615,132 @@
 </head>
 <body>
 
+<!-- Écran portrait -->
 <div id="portrait-warn">
-  <div style="font-size:40px;">📱🔄</div>
-  <h2>Passe en mode paysage</h2>
-  <p style="color:#cbb592;font-size:14px;">Tourne ton écran à l'horizontale pour jouer à Empire des Siècles.</p>
+  <div style="font-size:42px;">📱🔄</div>
+  <h2 style="color:var(--gold);">Mode paysage requis</h2>
+  <p style="color:var(--text-muted);font-size:14px;">Tourne ton téléphone à l'horizontale pour jouer à Empire des Siècles.</p>
+</div>
+
+<!-- Écran de chargement avec illustration -->
+<div id="splash">
+  <div id="splash-bg"></div>
+  <div id="splash-vignette"></div>
+  <div class="splash-header">
+    <div class="splash-title">Empire des Siècles</div>
+    <div class="splash-sub">An 0 • Bois &amp; Chaume</div>
+  </div>
+  <div class="splash-loader">
+    <div class="splash-bar-track">
+      <div class="splash-bar-fill" id="splash-fill"></div>
+    </div>
+    <div class="splash-status" id="splash-status">Chargement de l'empire… 0%</div>
+  </div>
 </div>
 
 <div id="toast"></div>
 
+<!-- Boutons flottants Valider / Annuler -->
+<div id="draft-actions">
+  <button class="btn-draft cancel" id="btn-draft-cancel" title="Annuler">✕</button>
+  <button class="btn-draft confirm" id="btn-draft-confirm" title="Valider">✓</button>
+</div>
+
+<!-- HUD Supérieur -->
 <div class="hud-top">
-  <div class="pill">
-    <span>🏛️ <strong>AN <span id="ui-year">0</span></strong></span>
-    <span class="badge-era" id="ui-era">Bois & Chaume</span>
-    <span style="opacity:0.4;">|</span>
-    <span id="ui-builder">👷 1/1</span>
+  <div class="empire-card">
+    <div class="crest">
+      <span>AN</span>
+      <span id="ui-year">0</span>
+    </div>
+    <div class="empire-meta">
+      <div class="empire-era" id="ui-era">Bois &amp; Chaume</div>
+      <div class="empire-sub">
+        <span id="ui-builder">👷 1/1 libre</span>
+      </div>
+    </div>
   </div>
-  <div class="pill">
-    <span>🪵 <span id="ui-wood">600</span>/<span id="ui-cap">800</span> <span class="res-rate" id="ui-wood-rate">+0.0/s</span></span>
-    <span style="opacity:0.4;">|</span>
-    <span>🌾 <span id="ui-food">600</span>/<span id="ui-cap2">800</span> <span class="res-rate" id="ui-food-rate">+0.0/s</span></span>
+
+  <div class="res-group">
+    <div class="res-gauge wood">
+      <div class="res-icon">🪵</div>
+      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-wood"></div></div>
+      <div class="res-text">
+        <span class="res-val"><span id="ui-wood">260</span>/<span id="ui-cap">500</span></span>
+        <span class="res-rate" id="ui-wood-rate">+3/min</span>
+      </div>
+    </div>
+
+    <div class="res-gauge food">
+      <div class="res-icon">🌾</div>
+      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-food"></div></div>
+      <div class="res-text">
+        <span class="res-val"><span id="ui-food">220</span>/<span id="ui-cap2">500</span></span>
+        <span class="res-rate" id="ui-food-rate">+3/min</span>
+      </div>
+    </div>
+
+    <div class="res-gauge gold">
+      <div class="res-icon">🪙</div>
+      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-gold"></div></div>
+      <div class="res-text">
+        <span class="res-val"><span id="ui-gold">100</span>/<span id="ui-cap3">500</span></span>
+        <span class="res-rate" id="ui-gold-rate">+1/min</span>
+      </div>
+    </div>
   </div>
 </div>
 
 <canvas id="game"></canvas>
 
-<div class="build-drawer" id="build-drawer"></div>
-
+<!-- HUD Inférieur -->
 <div class="hud-bottom">
-  <button class="btn-main" id="btn-build">🔨 Bâtir</button>
+  <div class="util-controls">
+    <button class="btn-util" id="zoom-reset" title="Recentrer sur le village">🗺️</button>
+    <button class="btn-util" id="btn-fullscreen" title="Plein écran">⛶</button>
+  </div>
 
   <div class="sel-bar" id="sel-bar">
-    <div>
-      <div style="font-weight:800;font-size:14px;color:#f7d588;" id="sel-title">Palais</div>
-      <div style="font-size:11px;color:#d8c7ab;" id="sel-sub">Niveau 1</div>
+    <img class="sel-thumb" id="sel-thumb" src="" alt="">
+    <div class="sel-info">
+      <div class="sel-title" id="sel-title">Palais</div>
+      <div class="sel-sub" id="sel-sub">Niveau 1</div>
     </div>
-    <button class="btn-action gold" id="btn-upgrade">⬆️ Améliorer</button>
-    <button class="btn-action" id="btn-move">✥ Déplacer</button>
-    <button class="btn-close" id="btn-deselect">✕</button>
+    <button class="btn-act upgrade" id="btn-upgrade">⬆️ Améliorer</button>
+    <button class="btn-act move" id="btn-move">✥</button>
+    <button class="btn-close-sel" id="btn-deselect">✕</button>
   </div>
 
-  <div class="zoom-controls">
-    <button class="btn-icon" id="btn-fullscreen" title="Plein écran">⛶</button>
-    <button class="btn-icon" id="zoom-in">+</button>
-    <button class="btn-icon" id="zoom-out">−</button>
-    <button class="btn-icon" id="zoom-reset" title="Recentrer sur le village">🗺️</button>
+  <button class="btn-build-main" id="btn-build">
+    <span>🔨</span>
+    <span>Bâtir</span>
+  </button>
+</div>
+
+<!-- Menu Construction Coulissant -->
+<div class="build-sheet" id="build-sheet">
+  <div class="build-sheet-header">
+    <span class="build-sheet-title">Construire un bâtiment</span>
+    <button class="btn-sheet-close" id="btn-sheet-close">✕</button>
   </div>
+  <div class="build-carousel" id="build-carousel"></div>
 </div>
 
 <script>
 const GRID_SIZE = 60;
 const TILE_W = 84;
 const TILE_H = 42;
-const GROUND_PATCH = 60; // Une seule texture douce étirée sur toute la carte
+const GROUND_PATCH = 60;
 
 const MAX_BUILDERS = 1;
+const BASE_CAP = 500;
+const BASE_PROD_WOOD = 3;
+const BASE_PROD_FOOD = 3;
+const BASE_PROD_GOLD = 1;
 const TREE_MIN_MS = 10 * 60 * 60 * 1000;
 const TREE_MAX_MS = 15 * 60 * 60 * 1000;
 const MAX_TREES = 70;
-const SAVE_KEY = 'eds_save_60_v1';
+const SAVE_KEY = 'eds_save_60_v3';
 
 const CATALOG = {
   palais: {
@@ -189,29 +748,35 @@ const CATALOG = {
     fp: 3,
     buildable: true,
     maxCount: 1,
-    buildTime: 300, // 5 minutes
+    buildTime: 300,
     asset: './assets/palais_nv1.png',
+    maxPx: 380,
     scale: 1.25,
     offsetY: 0.10,
     costWood: 220,
     costFood: 180,
-    prodWood: 1.5,
-    prodFood: 1.5,
-    capBonus: 350
+    costGold: 50,
+    prodWood: 6,
+    prodFood: 6,
+    prodGold: 4,
+    capBonus: 400
   },
   bucherons: {
-    name: 'Camp de bûcherons',
+    name: 'Bûcherons',
     fp: 2,
     buildable: true,
     maxCount: 1,
-    buildTime: 60, // 1 minute
+    buildTime: 60,
     asset: './assets/bucherons_nv1.png',
+    maxPx: 320,
     scale: 1.22,
     offsetY: 0.08,
-    costWood: 90,
-    costFood: 60,
-    prodWood: 3.2,
+    costWood: 120,
+    costFood: 90,
+    costGold: 0,
+    prodWood: 18,
     prodFood: 0,
+    prodGold: 0,
     capBonus: 0
   },
   ferme: {
@@ -219,14 +784,17 @@ const CATALOG = {
     fp: 2,
     buildable: true,
     maxCount: 1,
-    buildTime: 60, // 1 minute
+    buildTime: 60,
     asset: './assets/ferme_nv1.png',
+    maxPx: 320,
     scale: 1.22,
     offsetY: 0.08,
-    costWood: 80,
-    costFood: 70,
+    costWood: 100,
+    costFood: 110,
+    costGold: 0,
     prodWood: 0,
-    prodFood: 3.2,
+    prodFood: 18,
+    prodGold: 0,
     capBonus: 0
   },
   entrepot: {
@@ -234,36 +802,99 @@ const CATALOG = {
     fp: 2,
     buildable: true,
     maxCount: 1,
-    buildTime: 60, // 1 minute
+    buildTime: 60,
     asset: './assets/entrepot_nv1.png',
+    maxPx: 320,
     scale: 1.22,
     offsetY: 0.08,
-    costWood: 110,
-    costFood: 80,
+    costWood: 180,
+    costFood: 140,
+    costGold: 40,
     prodWood: 0,
     prodFood: 0,
-    capBonus: 400
+    prodGold: 0,
+    capBonus: 600
   },
   arbre: {
     name: 'Arbre',
     fp: 1,
     buildable: false,
     asset: './assets/arbre.png',
+    maxPx: 160,
     scale: 1.25,
     offsetY: 0.08
   }
 };
 
-const SPRITES = {};
-function loadSprite(key, src) {
-  const img = new Image();
-  img.onload = () => { SPRITES[key] = img; };
-  img.onerror = () => { SPRITES[key] = null; };
-  img.src = src;
-}
-Object.entries(CATALOG).forEach(([key, def]) => loadSprite(key, def.asset));
-loadSprite('sol', './assets/sol_an0.png');
+/* ==================== PRÉCHARGEMENT & SPLASH SCREEN ==================== */
+const splashEl = document.getElementById('splash');
+const splashBgEl = document.getElementById('splash-bg');
+const splashFillEl = document.getElementById('splash-fill');
+const splashStatusEl = document.getElementById('splash-status');
 
+// Charge chargement.png ou chargement.jpg automatiquement
+function loadSplashBackground() {
+  const tryImg = new Image();
+  tryImg.onload = () => { splashBgEl.style.backgroundImage = `url('${tryImg.src}')`; };
+  tryImg.onerror = () => {
+    const fallback = new Image();
+    fallback.onload = () => { splashBgEl.style.backgroundImage = `url('${fallback.src}')`; };
+    fallback.src = './assets/chargement.jpg';
+  };
+  tryImg.src = './assets/chargement.png';
+}
+loadSplashBackground();
+
+const SPRITES = {};
+const assetEntries = [
+  ...Object.entries(CATALOG).map(([k, d]) => ({ key: k, src: d.asset, maxPx: d.maxPx })),
+  { key: 'sol', src: './assets/sol_an0.png', maxPx: 1200 }
+];
+let loadedCount = 0;
+const splashStart = Date.now();
+const MIN_SPLASH_MS = 1400;
+
+function updateSplashProgress() {
+  const realPct = Math.round((loadedCount / assetEntries.length) * 100);
+  splashFillEl.style.width = `${realPct}%`;
+  splashStatusEl.textContent = realPct < 100
+    ? `Chargement du royaume… ${realPct}%`
+    : `Ouverture des portes…`;
+
+  if (loadedCount >= assetEntries.length) {
+    const remaining = Math.max(0, MIN_SPLASH_MS - (Date.now() - splashStart));
+    setTimeout(() => {
+      splashFillEl.style.width = '100%';
+      splashEl.classList.add('hidden');
+    }, remaining);
+  }
+}
+
+assetEntries.forEach(({ key, src, maxPx }) => {
+  const img = new Image();
+  img.onload = () => {
+    if (maxPx && img.naturalWidth > maxPx) {
+      const ratio = img.naturalHeight / img.naturalWidth;
+      const off = document.createElement('canvas');
+      off.width = maxPx;
+      off.height = Math.round(maxPx * ratio);
+      off.getContext('2d').drawImage(img, 0, 0, off.width, off.height);
+      SPRITES[key] = off;
+    } else {
+      SPRITES[key] = img;
+    }
+    loadedCount++;
+    updateSplashProgress();
+  };
+  img.onerror = () => {
+    SPRITES[key] = null;
+    loadedCount++;
+    updateSplashProgress();
+  };
+  img.src = src;
+});
+
+/* ==================== ÉTAT & SAUVEGARDE ==================== */
 function randomTreeDelay() {
   return TREE_MIN_MS + Math.random() * (TREE_MAX_MS - TREE_MIN_MS);
 }
@@ -279,7 +910,6 @@ function generateInitialTrees() {
   return list;
 }
 
-// Bordure de forêt allégée pour la fluidité mobile
 const BORDER_TREES = [];
 for (let i = -1; i <= GRID_SIZE; i += 3) {
   BORDER_TREES.push({ gx: i, gy: -1 });
@@ -294,38 +924,111 @@ function loadSave() {
     if (raw && Array.isArray(raw.buildings) && Array.isArray(raw.trees)) return raw;
   } catch (e) {}
   return {
-    wood: 600,
-    food: 600,
+    wood: 260,
+    food: 220,
+    gold: 100,
     buildings: [],
     trees: generateInitialTrees(),
-    nextTreeSpawn: Date.now() + randomTreeDelay()
+    nextTreeSpawn: Date.now() + randomTreeDelay(),
+    lastTick: Date.now()
   };
 }
 
 const saved = loadSave();
 
 const state = {
-  wood: saved.wood,
-  food: saved.food,
+  wood: saved.wood ?? 260,
+  food: saved.food ?? 220,
+  gold: saved.gold ?? 100,
   buildings: saved.buildings,
   trees: saved.trees,
   nextTreeSpawn: saved.nextTreeSpawn,
   selectedId: null,
-  movingId: null,
-  placingType: null,
+  draft: null,
   camX: 0,
   camY: 0,
+  velX: 0,
+  velY: 0,
   zoom: 0.72
 };
+
+function getPalaisLevel() {
+  const now = Date.now();
+  const p = state.buildings.find(b => b.type === 'palais' && (!b.buildEnd || b.buildEnd <= now));
+  return p ? p.level : 0;
+}
+
+function getEraInfo(palaisLvl) {
+  if (palaisLvl >= 3) return { year: 100, era: 'Âge de la Pierre' };
+  if (palaisLvl === 2) return { year: 50, era: 'Clans & Palissades' };
+  return { year: 0, era: 'Bois & Chaume' };
+}
+
+function getStats() {
+  const now = Date.now();
+  let prodWood = BASE_PROD_WOOD, prodFood = BASE_PROD_FOOD, prodGold = BASE_PROD_GOLD;
+  let cap = BASE_CAP;
+  for (const b of state.buildings) {
+    if (b.buildEnd && b.buildEnd > now) continue;
+    const d = CATALOG[b.type];
+    const mult = 1 + (b.level - 1) * 0.45;
+    prodWood += (d.prodWood || 0) * mult;
+    prodFood += (d.prodFood || 0) * mult;
+    prodGold += (d.prodGold || 0) * mult;
+    cap += Math.round((d.capBonus || 0) * mult);
+  }
+  const pLvl = getPalaisLevel();
+  const eraInfo = getEraInfo(pLvl);
+  return { prodWood, prodFood, prodGold, cap, year: eraInfo.year, era: eraInfo.era };
+}
+
+function applyOfflineProgress() {
+  const now = Date.now();
+  for (const b of state.buildings) {
+    if (b.buildEnd && now >= b.buildEnd) b.buildEnd = null;
+  }
+  if (saved.lastTick) {
+    const elapsedMin = Math.max(0, (now - saved.lastTick) / 60000);
+    if (elapsedMin > 0.05) {
+      const s = getStats();
+      state.wood = Math.min(s.cap, state.wood + s.prodWood * elapsedMin);
+      state.food = Math.min(s.cap, state.food + s.prodFood * elapsedMin);
+      state.gold = Math.min(s.cap, state.gold + s.prodGold * elapsedMin);
+    }
+  }
+}
+
+let renderList = [];
+let needsSort = true;
+
+function rebuildRenderList() {
+  renderList = [];
+  for (let i = 0; i < BORDER_TREES.length; i++) {
+    const t = BORDER_TREES[i];
+    renderList.push({ kind: 0, depth: t.gx + t.gy + 0.5, ref: t });
+  }
+  for (let i = 0; i < state.trees.length; i++) {
+    const t = state.trees[i];
+    renderList.push({ kind: 1, depth: t.gx + t.gy + 0.5, ref: t });
+  }
+  for (let i = 0; i < state.buildings.length; i++) {
+    const b = state.buildings[i];
+    renderList.push({ kind: 2, depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, ref: b });
+  }
+  renderList.sort((a, b) => a.depth - b.depth);
+  needsSort = false;
+}
 
 function saveGame() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       wood: state.wood,
       food: state.food,
+      gold: state.gold,
       buildings: state.buildings,
       trees: state.trees,
-      nextTreeSpawn: state.nextTreeSpawn
+      nextTreeSpawn: state.nextTreeSpawn,
+      lastTick: Date.now()
     }));
   } catch (e) {}
 }
@@ -339,16 +1042,13 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
 }
 
+/* ==================== MOTEUR CANVAS 60 FPS ==================== */
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
 
 function resize() {
-  const w = window.innerWidth || 1280;
-  const h = window.innerHeight || 720;
-  const dpr = 1; // Optimisé pour 60 FPS sur mobile
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas.width = window.innerWidth || 1280;
+  canvas.height = window.innerHeight || 720;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -359,6 +1059,8 @@ function resetCamera() {
   state.zoom = 0.72;
   state.camX = w / 2;
   state.camY = h / 2 - (GRID_SIZE * (TILE_H / 2) * state.zoom);
+  state.velX = 0;
+  state.velY = 0;
 }
 resetCamera();
 
@@ -375,6 +1077,10 @@ function screenToGrid(sx, sy) {
   const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2;
   const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2;
   return { gx, gy };
+}
+
+function clampGrid(val, fp) {
+  return Math.max(1, Math.min(GRID_SIZE - 1 - fp, val));
 }
 
 function getBusyBuilders() {
@@ -413,6 +1119,7 @@ function spawnRandomTree() {
     const gy = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
     if (canPlace(1, gx, gy)) {
       state.trees.push({ gx, gy });
+      needsSort = true;
       return true;
     }
   }
@@ -433,32 +1140,17 @@ function checkTreeSpawn() {
   }
   if (changed) saveGame();
 }
+
+applyOfflineProgress();
 checkTreeSpawn();
 setInterval(checkTreeSpawn, 60 * 1000);
 
-function getStats() {
-  const now = Date.now();
-  let prodWood = 0, prodFood = 0, cap = 800, maxLvl = 1;
-  for (const b of state.buildings) {
-    if (b.buildEnd && b.buildEnd > now) continue;
-    const d = CATALOG[b.type];
-    const mult = 1 + (b.level - 1) * 0.55;
-    prodWood += d.prodWood * mult;
-    prodFood += d.prodFood * mult;
-    cap += Math.round(d.capBonus * mult);
-    if (b.level > maxLvl) maxLvl = b.level;
-  }
-  return { prodWood, prodFood, cap, year: (maxLvl - 1) * 25 };
-}
-
 function drawMap() {
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.fillStyle = '#1d2e1f';
-  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#1b2b1d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   const sol = SPRITES.sol;
-  if (sol && sol.complete && sol.naturalWidth > 0) {
+  if (sol) {
     const c = gridToScreen(GRID_SIZE / 2, GRID_SIZE / 2);
     const drawW = GROUND_PATCH * TILE_W * state.zoom * 1.04;
     const drawH = GROUND_PATCH * TILE_H * state.zoom * 1.04;
@@ -478,8 +1170,7 @@ function drawMap() {
     ctx.fill();
   }
 
-  // Grille discrète uniquement lors du placement / déplacement
-  if (state.placingType || state.movingId) {
+  if (state.draft) {
     ctx.strokeStyle = 'rgba(255, 245, 210, 0.16)';
     ctx.lineWidth = 1;
     for (let i = 1; i < GRID_SIZE; i++) {
@@ -503,149 +1194,245 @@ function drawFootprint(gx, gy, fp, fill, stroke) {
   ctx.lineTo(p3.x, p3.y);
   ctx.closePath();
   if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.lineWidth = 2.5; ctx.strokeStyle = stroke; ctx.stroke(); }
+  if (stroke) { ctx.lineWidth = 2.2; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
-function drawTree(t, isBorder = false) {
-  const w = canvas.width;
-  const h = canvas.height;
-  const center = gridToScreen(t.gx + 0.5, t.gy + 0.5);
-  const pad = 160 * state.zoom;
-  if (center.x < -pad || center.x > w + pad || center.y < -pad || center.y > h + pad) return;
+function drawTree(t, isBorder) {
+  const cx = (t.gx - t.gy) * (TILE_W / 2) * state.zoom + state.camX;
+  const cy = (t.gx + t.gy + 1) * (TILE_H / 2) * state.zoom + state.camY;
+  const pad = 140 * state.zoom;
+  if (cx < -pad || cx > canvas.width + pad || cy < -pad || cy > canvas.height + pad) return;
 
   const def = CATALOG.arbre;
   const img = SPRITES.arbre;
   const mult = isBorder ? 1.35 : 1;
 
-  if (img && img.complete && img.naturalWidth > 0) {
+  if (img) {
     const drawW = TILE_W * state.zoom * def.scale * mult;
-    const ratio = img.naturalHeight / img.naturalWidth;
-    const drawH = drawW * ratio;
-    const x = center.x - drawW / 2;
-    const bottomY = center.y + (TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
+    const drawH = drawW * (img.height / img.width);
+    const x = cx - drawW / 2;
+    const bottomY = cy + (TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
     ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
-  } else {
-    const r = 13 * state.zoom * mult;
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.beginPath(); ctx.ellipse(center.x, center.y + r * 0.3, r * 1.1, r * 0.55, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#4a2e18';
-    ctx.fillRect(center.x - 2 * state.zoom, center.y - r * 0.5, 4 * state.zoom, r * 0.8);
-    ctx.fillStyle = '#3b602a';
-    ctx.beginPath(); ctx.arc(center.x, center.y - r * 0.7, r, 0, Math.PI * 2); ctx.fill();
   }
 }
 
-function drawBuilding(b) {
-  const def = CATALOG[b.type];
+function drawBuildingSprite(type, gx, gy, alpha) {
+  const def = CATALOG[type];
   const fp = def.fp;
-  const isSel = b.id === state.selectedId;
-  const now = Date.now();
-  const isBuilding = b.buildEnd && b.buildEnd > now;
-
-  drawFootprint(
-    b.gx, b.gy, fp,
-    isSel ? 'rgba(247, 213, 136, 0.28)' : 'rgba(65, 44, 20, 0.16)',
-    isSel ? '#f7d588' : 'rgba(72, 48, 22, 0.35)'
-  );
-
-  const center = gridToScreen(b.gx + fp / 2, b.gy + fp / 2);
+  const center = gridToScreen(gx + fp / 2, gy + fp / 2);
   const footprintWidth = fp * TILE_W * state.zoom;
-  const img = SPRITES[b.type];
+  const img = SPRITES[type];
 
-  ctx.save();
-  if (isBuilding) ctx.globalAlpha = 0.58;
-
-  if (img && img.complete && img.naturalWidth > 0) {
+  if (alpha < 1) { ctx.save(); ctx.globalAlpha = alpha; }
+  if (img) {
     const drawW = footprintWidth * def.scale;
-    const ratio = img.naturalHeight / img.naturalWidth;
-    const drawH = drawW * ratio;
+    const drawH = drawW * (img.height / img.width);
     const x = center.x - drawW / 2;
     const bottomY = center.y + (fp * TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
     ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
   } else {
-    const h = 34 * state.zoom;
-    drawFootprint(b.gx + 0.25, b.gy + 0.25, fp - 0.5, '#8b6334', '#3d2812');
-    ctx.fillStyle = '#d9b466';
-    ctx.beginPath();
-    ctx.arc(center.x, center.y - h * 0.4, footprintWidth * 0.18, 0, Math.PI * 2);
-    ctx.fill();
+    drawFootprint(gx + 0.25, gy + 0.25, fp - 0.5, '#8b6334', '#3d2812');
   }
-  ctx.restore();
+  if (alpha < 1) ctx.restore();
+  return center;
+}
+
+function drawBuilding(b, now) {
+  if (state.draft && state.draft.mode === 'move' && state.draft.id === b.id) return;
+
+  const def = CATALOG[b.type];
+  const fp = def.fp;
+  const isSel = b.id === state.selectedId;
+  const isBuilding = b.buildEnd && b.buildEnd > now;
+
+  drawFootprint(
+    b.gx, b.gy, fp,
+    isSel ? 'rgba(245, 210, 122, 0.28)' : 'rgba(45, 30, 14, 0.14)',
+    isSel ? '#f5d27a' : 'rgba(72, 48, 22, 0.25)'
+  );
+
+  const center = drawBuildingSprite(b.type, b.gx, b.gy, isBuilding ? 0.6 : 1);
 
   if (isBuilding) {
     const totalMs = (b.buildTotal || def.buildTime) * 1000;
     const leftMs = Math.max(0, b.buildEnd - now);
     const pct = Math.min(1, 1 - leftMs / totalMs);
-    const bw = 96;
+    const bw = 92;
     const bx = center.x - bw / 2;
     const by = center.y - (fp * TILE_H * 0.65 * state.zoom) - 18;
 
-    ctx.fillStyle = 'rgba(20, 14, 8, 0.92)';
-    ctx.strokeStyle = '#f7d588';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = 'rgba(18, 14, 10, 0.9)';
+    ctx.strokeStyle = '#f5d27a';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx, by, bw, 22, 7);
+    if (ctx.roundRect) ctx.roundRect(bx, by, bw, 22, 8);
     else ctx.rect(bx, by, bw, 22);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#52e396';
-    ctx.fillRect(bx + 3, by + 15, (bw - 6) * pct, 4);
+    ctx.fillStyle = '#4be08a';
+    ctx.fillRect(bx + 4, by + 15, (bw - 8) * pct, 3.5);
 
-    ctx.fillStyle = '#f7d588';
-    ctx.font = 'bold 11px "Segoe UI", sans-serif';
+    ctx.fillStyle = '#f5d27a';
+    ctx.font = 'bold 11px -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`🔨 ${formatTime(leftMs / 1000)}`, center.x, by + 12);
-  } else if (isSel) {
-    const label = `${def.name.toUpperCase()} • Nv.${b.level}`;
-    ctx.font = 'bold 12px "Segoe UI", sans-serif';
-    const tw = ctx.measureText(label).width + 20;
-    const lx = center.x - tw / 2;
-    const ly = center.y - (fp * TILE_H * 0.85 * state.zoom) - 24;
-    ctx.fillStyle = 'rgba(28, 20, 12, 0.94)';
-    ctx.strokeStyle = '#f7d588';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(lx, ly, tw, 24, 8);
-    else ctx.rect(lx, ly, tw, 24);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f7d588';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, center.x, ly + 16);
   }
 }
 
-let hoverGrid = null;
+/* ==================== PLACEMENT ✓ / ✕ ==================== */
+const draftActionsEl = document.getElementById('draft-actions');
+const btnDraftConfirm = document.getElementById('btn-draft-confirm');
+const btnDraftCancel = document.getElementById('btn-draft-cancel');
 
-function render() {
-  drawMap();
+function updateDraftUI() {
+  if (!state.draft) {
+    draftActionsEl.classList.remove('visible');
+    return;
+  }
+  const d = state.draft;
+  const fp = CATALOG[d.type].fp;
+  const ok = canPlace(fp, d.gx, d.gy, d.id || null);
 
-  const items = [];
-  BORDER_TREES.forEach(t => items.push({ kind: 'border', depth: t.gx + t.gy + 0.5, t }));
-  state.trees.forEach(t => items.push({ kind: 'tree', depth: t.gx + t.gy + 0.5, t }));
-  state.buildings.forEach(b => items.push({ kind: 'building', depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, b }));
-  items.sort((a, b) => a.depth - b.depth);
+  btnDraftConfirm.classList.toggle('invalid', !ok);
+  draftActionsEl.classList.add('visible');
 
-  for (const it of items) {
-    if (it.kind === 'border') drawTree(it.t, true);
-    else if (it.kind === 'tree') drawTree(it.t, false);
-    else drawBuilding(it.b);
+  const center = gridToScreen(d.gx + fp / 2, d.gy + fp / 2);
+  const w = window.innerWidth || 1280;
+  const h = window.innerHeight || 720;
+  const boxW = 106;
+  const x = Math.max(14, Math.min(w - boxW - 14, center.x - boxW / 2));
+  const y = Math.max(66, Math.min(h - 115, center.y - (fp * TILE_H * 0.95 * state.zoom) - 52));
+  draftActionsEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+}
+
+function startDraft(mode, type, b = null) {
+  const fp = CATALOG[type].fp;
+  let gx, gy;
+  if (mode === 'move' && b) {
+    gx = b.gx;
+    gy = b.gy;
+  } else {
+    const c = screenToGrid(canvas.width / 2, canvas.height / 2);
+    gx = clampGrid(Math.round(c.gx - fp / 2), fp);
+    gy = clampGrid(Math.round(c.gy - fp / 2), fp);
+  }
+  state.draft = { mode, type, id: b ? b.id : null, gx, gy };
+  if (mode === 'place') selectBuilding(null);
+  else document.getElementById('sel-bar').classList.remove('visible');
+  updateDraftUI();
+}
+
+btnDraftCancel.onclick = () => {
+  const prevId = state.draft && state.draft.mode === 'move' ? state.draft.id : null;
+  state.draft = null;
+  updateDraftUI();
+  if (prevId) selectBuilding(prevId);
+};
+
+btnDraftConfirm.onclick = () => {
+  if (!state.draft) return;
+  const d = state.draft;
+  const def = CATALOG[d.type];
+
+  if (!canPlace(def.fp, d.gx, d.gy, d.id || null)) {
+    showToast('❌ Emplacement bloqué !');
+    return;
   }
 
-  if (hoverGrid && (state.placingType || state.movingId)) {
-    const type = state.placingType || state.buildings.find(x => x.id === state.movingId).type;
-    const fp = CATALOG[type].fp;
-    const gx = Math.round(hoverGrid.gx - fp / 2);
-    const gy = Math.round(hoverGrid.gy - fp / 2);
-    const ok = canPlace(fp, gx, gy, state.movingId);
-    drawFootprint(gx, gy, fp, ok ? 'rgba(82, 227, 150, 0.35)' : 'rgba(235, 77, 75, 0.4)', ok ? '#52e396' : '#eb4d4b');
+  if (d.mode === 'place') {
+    if (getBusyBuilders() >= MAX_BUILDERS) {
+      showToast('👷 Ton paysan est déjà occupé !');
+      state.draft = null;
+      updateDraftUI();
+      return;
+    }
+    if (getBuildingCount(d.type) >= def.maxCount) {
+      showToast(`Limite atteinte : ${def.maxCount} ${def.name} max.`);
+      state.draft = null;
+      updateDraftUI();
+      return;
+    }
+    if (state.wood < def.costWood || state.food < def.costFood || state.gold < (def.costGold || 0)) {
+      showToast('❌ Ressources insuffisantes !');
+      return;
+    }
+    state.wood -= def.costWood;
+    state.food -= def.costFood;
+    state.gold -= (def.costGold || 0);
+    const nb = {
+      id: Date.now(),
+      type: d.type,
+      gx: d.gx,
+      gy: d.gy,
+      level: 1,
+      buildTotal: def.buildTime,
+      buildEnd: Date.now() + def.buildTime * 1000
+    };
+    state.buildings.push(nb);
+    state.draft = null;
+    needsSort = true;
+    saveGame();
+    refreshBuildCarousel();
+    updateDraftUI();
+    selectBuilding(nb.id);
+    showToast(`🔨 ${def.name} en construction (${Math.round(def.buildTime / 60)} min)`);
+  } else if (d.mode === 'move') {
+    const b = state.buildings.find(x => x.id === d.id);
+    if (b) {
+      b.gx = d.gx;
+      b.gy = d.gy;
+      needsSort = true;
+      saveGame();
+    }
+    const movedId = d.id;
+    state.draft = null;
+    updateDraftUI();
+    selectBuilding(movedId);
+  }
+};
+
+/* ==================== BOUCLE DE RENDU ==================== */
+const pointers = new Map();
+
+function render() {
+  if (pointers.size === 0 && (Math.abs(state.velX) > 0.1 || Math.abs(state.velY) > 0.1)) {
+    state.camX += state.velX;
+    state.camY += state.velY;
+    state.velX *= 0.90;
+    state.velY *= 0.90;
+  }
+
+  if (needsSort) rebuildRenderList();
+
+  drawMap();
+
+  const now = Date.now();
+  for (let i = 0; i < renderList.length; i++) {
+    const it = renderList[i];
+    if (it.kind === 0) drawTree(it.ref, true);
+    else if (it.kind === 1) drawTree(it.ref, false);
+    else drawBuilding(it.ref, now);
+  }
+
+  if (state.draft) {
+    const d = state.draft;
+    const fp = CATALOG[d.type].fp;
+    const ok = canPlace(fp, d.gx, d.gy, d.id || null);
+    drawFootprint(
+      d.gx, d.gy, fp,
+      ok ? 'rgba(58, 214, 123, 0.36)' : 'rgba(242, 92, 84, 0.44)',
+      ok ? '#3ad67b' : '#f25c54'
+    );
+    drawBuildingSprite(d.type, d.gx, d.gy, 0.85);
+    updateDraftUI();
   }
 
   requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
 
+/* ==================== MISE À JOUR ÉCONOMIE & HUD ==================== */
 setInterval(() => {
   const now = Date.now();
   let finishedAny = false;
@@ -658,43 +1445,70 @@ setInterval(() => {
   }
   if (finishedAny) {
     saveGame();
-    refreshBuildDrawer();
+    refreshBuildCarousel();
     if (state.selectedId) selectBuilding(state.selectedId);
   }
 
   const s = getStats();
-  state.wood = Math.min(s.cap, state.wood + s.prodWood * 0.25);
-  state.food = Math.min(s.cap, state.food + s.prodFood * 0.25);
+  state.wood = Math.min(s.cap, state.wood + (s.prodWood / 60) * 0.25);
+  state.food = Math.min(s.cap, state.food + (s.prodFood / 60) * 0.25);
+  state.gold = Math.min(s.cap, state.gold + (s.prodGold / 60) * 0.25);
 
   document.getElementById('ui-wood').textContent = Math.floor(state.wood);
   document.getElementById('ui-food').textContent = Math.floor(state.food);
+  document.getElementById('ui-gold').textContent = Math.floor(state.gold);
   document.getElementById('ui-cap').textContent = s.cap;
   document.getElementById('ui-cap2').textContent = s.cap;
-  document.getElementById('ui-wood-rate').textContent = `+${s.prodWood.toFixed(1)}/s`;
-  document.getElementById('ui-food-rate').textContent = `+${s.prodFood.toFixed(1)}/s`;
+  document.getElementById('ui-cap3').textContent = s.cap;
+
+  document.getElementById('bar-wood').style.width = `${Math.min(100, (state.wood / s.cap) * 100)}%`;
+  document.getElementById('bar-food').style.width = `${Math.min(100, (state.food / s.cap) * 100)}%`;
+  document.getElementById('bar-gold').style.width = `${Math.min(100, (state.gold / s.cap) * 100)}%`;
+
+  document.getElementById('ui-wood-rate').textContent = `+${Math.round(s.prodWood)}/min`;
+  document.getElementById('ui-food-rate').textContent = `+${Math.round(s.prodFood)}/min`;
+  document.getElementById('ui-gold-rate').textContent = `+${Math.round(s.prodGold)}/min`;
+
   document.getElementById('ui-year').textContent = s.year;
+  document.getElementById('ui-era').textContent = s.era;
 
   const freeBuilders = MAX_BUILDERS - getBusyBuilders();
   const builderEl = document.getElementById('ui-builder');
-  builderEl.textContent = `👷 ${freeBuilders}/${MAX_BUILDERS}`;
+  builderEl.textContent = freeBuilders > 0 ? `👷 ${freeBuilders}/${MAX_BUILDERS} libre` : `🔨 0/${MAX_BUILDERS} occupé`;
   builderEl.className = freeBuilders === 0 ? 'builder-busy' : '';
 }, 250);
 
 setInterval(saveGame, 5000);
 
-// Caméra, clics et zoom tactile à 2 doigts
-const pointers = new Map();
-let moved = false, lastX = 0, lastY = 0, pinchDist = 0;
+/* ==================== CONTRÔLES TACTILES & SOURIS ==================== */
+let moved = false, draggingDraft = false;
+let lastX = 0, lastY = 0, pinchDist = 0;
+let grabOffX = 0, grabOffY = 0;
 
 canvas.addEventListener('pointerdown', e => {
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  state.velX = 0;
+  state.velY = 0;
+
   if (pointers.size === 1) {
     moved = false;
+    draggingDraft = false;
     lastX = e.clientX;
     lastY = e.clientY;
-    hoverGrid = screenToGrid(e.clientX, e.clientY);
+
+    if (state.draft) {
+      const g = screenToGrid(e.clientX, e.clientY);
+      const fp = CATALOG[state.draft.type].fp;
+      if (g.gx >= state.draft.gx - 0.8 && g.gx <= state.draft.gx + fp + 0.8 &&
+          g.gy >= state.draft.gy - 0.8 && g.gy <= state.draft.gy + fp + 0.8) {
+        draggingDraft = true;
+        grabOffX = g.gx - state.draft.gx;
+        grabOffY = g.gy - state.draft.gy;
+      }
+    }
   } else if (pointers.size === 2) {
     moved = true;
+    draggingDraft = false;
     const pts = [...pointers.values()];
     pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
   }
@@ -704,7 +1518,6 @@ canvas.addEventListener('pointermove', e => {
   if (pointers.has(e.pointerId)) {
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   }
-  hoverGrid = screenToGrid(e.clientX, e.clientY);
 
   if (pointers.size === 2) {
     const pts = [...pointers.values()];
@@ -720,9 +1533,17 @@ canvas.addEventListener('pointermove', e => {
   const dx = e.clientX - lastX;
   const dy = e.clientY - lastY;
   if (Math.hypot(dx, dy) > 5) moved = true;
-  if (moved && !state.placingType && !state.movingId) {
+
+  if (draggingDraft && state.draft) {
+    const g = screenToGrid(e.clientX, e.clientY);
+    const fp = CATALOG[state.draft.type].fp;
+    state.draft.gx = clampGrid(Math.round(g.gx - grabOffX), fp);
+    state.draft.gy = clampGrid(Math.round(g.gy - grabOffY), fp);
+  } else if (moved) {
     state.camX += dx;
     state.camY += dy;
+    state.velX = dx * 0.85;
+    state.velY = dy * 0.85;
   }
   lastX = e.clientX;
   lastY = e.clientY;
@@ -731,6 +1552,7 @@ canvas.addEventListener('pointermove', e => {
 function handlePointerEnd(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinchDist = 0;
+  if (pointers.size === 0) draggingDraft = false;
 }
 
 canvas.addEventListener('pointercancel', handlePointerEnd);
@@ -741,61 +1563,14 @@ canvas.addEventListener('pointerup', e => {
 
   const g = screenToGrid(e.clientX, e.clientY);
 
-  if (state.placingType) {
-    const def = CATALOG[state.placingType];
-    if (getBusyBuilders() >= MAX_BUILDERS) {
-      showToast('👷 Ton paysan est déjà occupé sur un chantier !');
-      state.placingType = null;
-      return;
-    }
-    if (getBuildingCount(state.placingType) >= def.maxCount) {
-      showToast(`Limite atteinte : ${def.maxCount} ${def.name} maximum.`);
-      state.placingType = null;
-      return;
-    }
-    const gx = Math.round(g.gx - def.fp / 2);
-    const gy = Math.round(g.gy - def.fp / 2);
-    if (!canPlace(def.fp, gx, gy)) {
-      showToast('❌ Emplacement bloqué !');
-      return;
-    }
-    if (state.wood < def.costWood || state.food < def.costFood) {
-      showToast('❌ Pas assez de ressources !');
-      state.placingType = null;
-      return;
-    }
-    state.wood -= def.costWood;
-    state.food -= def.costFood;
-    const nb = {
-      id: Date.now(),
-      type: state.placingType,
-      gx, gy,
-      level: 1,
-      buildTotal: def.buildTime,
-      buildEnd: Date.now() + def.buildTime * 1000
-    };
-    state.buildings.push(nb);
-    state.placingType = null;
-    saveGame();
-    refreshBuildDrawer();
-    selectBuilding(nb.id);
-    showToast(`🔨 Construction lancée (${Math.round(def.buildTime / 60)} min)`);
+  if (state.draft) {
+    const fp = CATALOG[state.draft.type].fp;
+    state.draft.gx = clampGrid(Math.round(g.gx - fp / 2), fp);
+    state.draft.gy = clampGrid(Math.round(g.gy - fp / 2), fp);
     return;
   }
 
-  if (state.movingId) {
-    const b = state.buildings.find(x => x.id === state.movingId);
-    const fp = CATALOG[b.type].fp;
-    const gx = Math.round(g.gx - fp / 2);
-    const gy = Math.round(g.gy - fp / 2);
-    if (canPlace(fp, gx, gy, b.id)) {
-      b.gx = gx;
-      b.gy = gy;
-      saveGame();
-    }
-    state.movingId = null;
-    return;
-  }
+  buildSheet.classList.remove('open');
 
   let hit = null;
   for (let i = state.buildings.length - 1; i >= 0; i--) {
@@ -814,49 +1589,93 @@ canvas.addEventListener('wheel', e => {
   state.zoom = Math.max(0.28, Math.min(1.5, state.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
 }, { passive: false });
 
+/* ==================== SÉLECTION & AMÉLIORATION (PLAFOND PALAIS) ==================== */
+function getUpgradeRequirement(b) {
+  if (b.type === 'palais') return { locked: false };
+  const pLvl = getPalaisLevel();
+  const maxAllowed = pLvl * 2;
+  if (b.level >= maxAllowed) {
+    const reqPalais = Math.floor(b.level / 2) + 1;
+    return { locked: true, reqPalais };
+  }
+  return { locked: false };
+}
+
+function getUpgradeCost(b) {
+  const def = CATALOG[b.type];
+  const factor = Math.pow(1.85, b.level);
+  return {
+    wood: Math.round(def.costWood * factor),
+    food: Math.round(def.costFood * factor),
+    gold: Math.round((def.costGold || 20) * factor)
+  };
+}
+
 function selectBuilding(id) {
   state.selectedId = id;
   const bar = document.getElementById('sel-bar');
   if (!id) { bar.classList.remove('visible'); return; }
   const b = state.buildings.find(x => x.id === id);
   if (!b) { bar.classList.remove('visible'); return; }
+
   const def = CATALOG[b.type];
   const isBuilding = b.buildEnd && b.buildEnd > Date.now();
-  const upWood = Math.round(def.costWood * Math.pow(1.6, b.level));
-  const upFood = Math.round(def.costFood * Math.pow(1.6, b.level));
-  document.getElementById('sel-title').textContent = def.name;
-  document.getElementById('sel-sub').textContent = isBuilding
-    ? `En construction...`
-    : `Niveau ${b.level} • Coût Nv.${b.level + 1}: 🪵${upWood} 🌾${upFood}`;
-  document.getElementById('btn-upgrade').style.display = isBuilding ? 'none' : 'inline-block';
+  const cost = getUpgradeCost(b);
+  const req = getUpgradeRequirement(b);
+
+  document.getElementById('sel-thumb').src = def.asset;
+  document.getElementById('sel-title').textContent = `${def.name} • Nv.${b.level}`;
+
+  const upBtn = document.getElementById('btn-upgrade');
+  if (isBuilding) {
+    document.getElementById('sel-sub').textContent = 'Chantier en cours…';
+    upBtn.style.display = 'none';
+  } else if (req.locked) {
+    document.getElementById('sel-sub').textContent = `Plafond atteint (Palais Nv.${req.reqPalais} requis)`;
+    upBtn.style.display = 'flex';
+    upBtn.classList.add('locked');
+    upBtn.textContent = `🔒 Palais Nv.${req.reqPalais}`;
+  } else {
+    document.getElementById('sel-sub').textContent = `🪵${cost.wood}  🌾${cost.food}  🪙${cost.gold}`;
+    upBtn.style.display = 'flex';
+    upBtn.classList.remove('locked');
+    upBtn.textContent = `⬆️ Nv.${b.level + 1}`;
+  }
   bar.classList.add('visible');
 }
 
 document.getElementById('btn-upgrade').onclick = () => {
   const b = state.buildings.find(x => x.id === state.selectedId);
   if (!b || (b.buildEnd && b.buildEnd > Date.now())) return;
+  const req = getUpgradeRequirement(b);
+  if (req.locked) {
+    showToast(`🔒 Améliore d'abord ton Palais au Nv.${req.reqPalais} !`);
+    return;
+  }
   if (getBusyBuilders() >= MAX_BUILDERS) {
     showToast('👷 Ton paysan est déjà occupé !');
     return;
   }
-  const def = CATALOG[b.type];
-  const upWood = Math.round(def.costWood * Math.pow(1.6, b.level));
-  const upFood = Math.round(def.costFood * Math.pow(1.6, b.level));
-  if (state.wood < upWood || state.food < upFood) {
-    showToast('❌ Pas assez de ressources !');
+  const cost = getUpgradeCost(b);
+  if (state.wood < cost.wood || state.food < cost.food || state.gold < cost.gold) {
+    showToast('❌ Ressources insuffisantes !');
     return;
   }
-  state.wood -= upWood;
-  state.food -= upFood;
+  const def = CATALOG[b.type];
+  state.wood -= cost.wood;
+  state.food -= cost.food;
+  state.gold -= cost.gold;
   b.level++;
   b.buildTotal = def.buildTime;
   b.buildEnd = Date.now() + def.buildTime * 1000;
   saveGame();
   selectBuilding(b.id);
+  showToast(`⬆️ ${def.name} passe au Nv.${b.level} !`);
 };
 
 document.getElementById('btn-move').onclick = () => {
-  if (state.selectedId) state.movingId = state.selectedId;
+  const b = state.buildings.find(x => x.id === state.selectedId);
+  if (b) startDraft('move', b.type, b);
 };
 
 document.getElementById('btn-deselect').onclick = () => selectBuilding(null);
@@ -869,37 +1688,56 @@ document.getElementById('btn-fullscreen').onclick = () => {
   }
 };
 
-document.getElementById('zoom-in').onclick = () => state.zoom = Math.min(1.5, state.zoom * 1.15);
-document.getElementById('zoom-out').onclick = () => state.zoom = Math.max(0.28, state.zoom * 0.85);
 document.getElementById('zoom-reset').onclick = resetCamera;
 
-const drawer = document.getElementById('build-drawer');
-function refreshBuildDrawer() {
-  drawer.innerHTML = '';
+/* ==================== MENU CONSTRUCTION ==================== */
+const buildSheet = document.getElementById('build-sheet');
+const buildCarousel = document.getElementById('build-carousel');
+
+function refreshBuildCarousel() {
+  buildCarousel.innerHTML = '';
   Object.entries(CATALOG).forEach(([key, def]) => {
     if (!def.buildable) return;
     const count = getBuildingCount(key);
     const maxed = count >= def.maxCount;
+    const canAfford = state.wood >= def.costWood && state.food >= def.costFood && state.gold >= (def.costGold || 0);
+
     const card = document.createElement('div');
-    card.className = 'build-card' + (maxed ? ' disabled' : '');
+    card.className = 'build-card' + (maxed || !canAfford ? ' disabled' : '');
+    const goldTxt = def.costGold ? `<span>🪙${def.costGold}</span>` : '';
     card.innerHTML = `
-      <h4><span>${def.name}</span><span>${count}/${def.maxCount}</span></h4>
-      <p>🪵 ${def.costWood} • 🌾 ${def.costFood} • ⏱️ ${Math.round(def.buildTime / 60)} min</p>
+      <div class="build-card-top">
+        <span>⏱️ ${Math.round(def.buildTime / 60)} min</span>
+        <span class="build-card-badge">${count}/${def.maxCount}</span>
+      </div>
+      <img class="build-card-img" src="${def.asset}" alt="${def.name}">
+      <div class="build-card-name">${def.name}</div>
+      <div class="build-card-costs">
+        <span>🪵${def.costWood}</span>
+        <span>🌾${def.costFood}</span>
+        ${goldTxt}
+      </div>
     `;
     card.onclick = () => {
-      if (maxed) { showToast(`Tu as déjà construit ton ${def.name}.`); return; }
+      if (maxed) { showToast(`Tu as déjà ton ${def.name}.`); return; }
       if (getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 Ton paysan est déjà occupé !'); return; }
-      state.placingType = key;
-      drawer.classList.remove('open');
+      if (!canAfford) { showToast('❌ Ressources insuffisantes !'); return; }
+      buildSheet.classList.remove('open');
+      startDraft('place', key);
     };
-    drawer.appendChild(card);
+    buildCarousel.appendChild(card);
   });
 }
-refreshBuildDrawer();
 
 document.getElementById('btn-build').onclick = () => {
-  refreshBuildDrawer();
-  drawer.classList.toggle('open');
+  if (state.draft) btnDraftCancel.onclick();
+  selectBuilding(null);
+  refreshBuildCarousel();
+  buildSheet.classList.toggle('open');
+};
+
+document.getElementById('btn-sheet-close').onclick = () => {
+  buildSheet.classList.remove('open');
 };
 </script>
 </body>
