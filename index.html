@@ -1,1744 +1,4648 @@
 <!DOCTYPE html>
+
 <html lang="fr">
+
 <head>
+
 <meta charset="UTF-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
+
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
 <meta name="mobile-web-app-capable" content="yes">
+
 <link rel="manifest" href="manifest.json">
+
 <title>Empire des Siècles</title>
+
 <style>
-  :root {
-    --gold: #f5d27a;
-    --gold-dark: #a67422;
-    --panel-bg: rgba(18, 15, 12, 0.84);
-    --panel-border: rgba(235, 194, 108, 0.45);
-    --text-main: #fbf3e4;
-    --text-muted: #c7b89c;
-  }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
+:root {
 
-  html, body {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: #141f15;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: var(--text-main);
-  }
+--parchment-top: #fbf3e2;
 
-  canvas {
-    display: block;
-    width: 100vw;
-    height: 100vh;
-    touch-action: none;
-  }
+--parchment-bot: #ead9b7;
 
-  /* ==================== ÉCRAN DE CHARGEMENT ==================== */
-  #splash {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: radial-gradient(circle at 50% 40%, #2c4728 0%, #111c12 100%);
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    padding: max(22px, env(safe-area-inset-top)) 24px max(26px, env(safe-area-inset-bottom));
-    overflow: hidden;
-    transition: opacity 0.65s ease, visibility 0.65s ease;
-  }
-  #splash.hidden {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-  }
-  #splash-bg {
-    position: absolute;
-    inset: 0;
-    background-size: cover;
-    background-position: center;
-    transform: scale(1.06);
-    animation: kenBurns 12s ease-out forwards;
-    z-index: 0;
-  }
-  @keyframes kenBurns {
-    from { transform: scale(1.08); }
-    to { transform: scale(1.0); }
-  }
-  #splash-vignette {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, rgba(10,12,10,0.55) 0%, rgba(10,12,10,0.12) 42%, rgba(10,12,10,0.86) 100%);
-    z-index: 1;
-  }
-  .splash-header {
-    position: relative;
-    z-index: 2;
-    text-align: center;
-    margin-top: 6px;
-  }
-  .splash-title {
-    font-family: Georgia, 'Times New Roman', serif;
-    font-size: clamp(26px, 5vw, 46px);
-    font-weight: 800;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    background: linear-gradient(180deg, #fff5d1 0%, #f0c25d 55%, #b57c1e 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.85));
-  }
-  .splash-sub {
-    margin-top: 4px;
-    font-size: 12px;
-    letter-spacing: 3px;
-    text-transform: uppercase;
-    color: #e9d9b8;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-  }
-  .splash-loader {
-    position: relative;
-    z-index: 2;
-    width: min(440px, 84vw);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-  .splash-bar-track {
-    width: 100%;
-    height: 11px;
-    background: rgba(15, 12, 9, 0.82);
-    border: 1.5px solid rgba(245, 210, 122, 0.7);
-    border-radius: 999px;
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
-    padding: 1.5px;
-  }
-  .splash-bar-fill {
-    width: 0%;
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #c68522 0%, #f8d87c 65%, #fff2c2 100%);
-    box-shadow: 0 0 12px rgba(245, 210, 122, 0.75);
-    transition: width 0.2s ease-out;
-  }
-  .splash-status {
-    font-size: 12px;
-    font-weight: 600;
-    color: #f3e4c3;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
-    letter-spacing: 0.4px;
-  }
+--wood-border: #8d5b2c;
 
-  /* ==================== HUD SUPÉRIEUR ==================== */
-  .hud-top {
-    position: fixed;
-    top: max(10px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    pointer-events: none;
-    z-index: 10;
-  }
+--wood-dark: #472a10;
 
-  /* Profil Empire (haut gauche) */
-  .empire-card {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--panel-border);
-    border-radius: 999px;
-    padding: 4px 14px 4px 5px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-  }
-  .crest {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #f3c867, #8a5a14);
-    border: 2px solid #fff0be;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    color: #1c1207;
-    font-weight: 900;
-    line-height: 1;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-  }
-  .crest span:first-child { font-size: 8px; letter-spacing: 0.6px; opacity: 0.85; }
-  .crest span:last-child { font-size: 14px; }
-  .empire-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-  }
-  .empire-era {
-    font-size: 12px;
-    font-weight: 800;
-    color: var(--gold);
-    letter-spacing: 0.3px;
-  }
-  .empire-sub {
-    font-size: 11px;
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 600;
-  }
-  .builder-busy { color: #ffae42; }
+--gold: #f5c84c;
 
-  /* Jauges de ressources (haut droite) */
-  .res-group {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-  .res-gauge {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-width: 108px;
-    height: 32px;
-    background: var(--panel-bg);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--panel-border);
-    border-radius: 10px;
-    padding: 0 9px 0 28px;
-    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.42);
-    overflow: visible;
-  }
-  .res-icon {
-    position: absolute;
-    left: -6px;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: linear-gradient(145deg, #3c2c1b, #1d140b);
-    border: 1.5px solid var(--gold);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14px;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
-  }
-  .res-bar-bg {
-    position: absolute;
-    inset: 2px;
-    border-radius: 8px;
-    overflow: hidden;
-    z-index: 0;
-  }
-  .res-bar-fill {
-    height: 100%;
-    width: 50%;
-    opacity: 0.28;
-    transition: width 0.35s ease;
-  }
-  .res-gauge.wood .res-bar-fill { background: linear-gradient(90deg, #8b5a2b, #d4944c); }
-  .res-gauge.food .res-bar-fill { background: linear-gradient(90deg, #4b943a, #8be05a); }
-  .res-gauge.gold .res-bar-fill { background: linear-gradient(90deg, #c79118, #ffe169); }
-  .res-text {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    line-height: 1.05;
-  }
-  .res-val {
-    font-size: 12px;
-    font-weight: 800;
-    color: #fff;
-    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
-  }
-  .res-rate {
-    font-size: 9.5px;
-    font-weight: 700;
-    color: #72f0a8;
-  }
+--gold-deep: #b87a14;
 
-  /* ==================== TOAST ==================== */
-  #toast {
-    position: fixed;
-    top: max(62px, calc(env(safe-area-inset-top) + 52px));
-    left: 50%;
-    transform: translate(-50%, -8px);
-    background: rgba(20, 15, 10, 0.94);
-    backdrop-filter: blur(8px);
-    border: 1px solid var(--gold);
-    color: var(--gold);
-    padding: 8px 18px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 700;
-    z-index: 45;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.25s ease, transform 0.25s ease;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    white-space: nowrap;
-  }
-  #toast.show {
-    opacity: 1;
-    transform: translate(-50%, 0);
-  }
+--ink: #2c1b0c;
 
-  /* ==================== BOUTONS FLOTTANTS ✓ / ✕ ==================== */
-  #draft-actions {
-    position: fixed;
-    top: 0;
-    left: 0;
-    display: none;
-    gap: 14px;
-    z-index: 25;
-    pointer-events: none;
-    will-change: transform;
-  }
-  #draft-actions.visible { display: flex; }
-  .btn-draft {
-    pointer-events: auto;
-    width: 46px;
-    height: 46px;
-    border-radius: 50%;
-    border: 2.5px solid #fff;
-    color: #fff;
-    font-size: 21px;
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
-    transition: transform 0.12s ease, opacity 0.15s ease;
-  }
-  .btn-draft:active { transform: scale(0.9); }
-  .btn-draft.confirm { background: linear-gradient(180deg, #3ad67b, #1a8c4a); }
-  .btn-draft.confirm.invalid { background: #5a5a5a; border-color: #bbb; opacity: 0.65; }
-  .btn-draft.cancel { background: linear-gradient(180deg, #f25c54, #b5261f); }
+--ink-soft: #664626;
 
-  /* ==================== HUD INFÉRIEUR ==================== */
-  .hud-bottom {
-    position: fixed;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    pointer-events: none;
-    z-index: 15;
-  }
+--green-top: #5be38c;
 
-  .util-controls {
-    pointer-events: auto;
-    display: flex;
-    gap: 8px;
-  }
-  .btn-util {
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
-    background: var(--panel-bg);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid var(--panel-border);
-    color: var(--text-main);
-    font-size: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
-    transition: transform 0.12s ease;
-  }
-  .btn-util:active { transform: scale(0.92); }
+--green-bot: #239e52;
 
-  /* Gros bouton Bâtir sous le pouce droit */
-  .btn-build-main {
-    pointer-events: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 66px;
-    height: 66px;
-    border-radius: 18px;
-    background: linear-gradient(160deg, #f2be58 0%, #b8771b 100%);
-    border: 2px solid #fff0be;
-    color: #1e1307;
-    font-weight: 900;
-    font-size: 11px;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    cursor: pointer;
-    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.45);
-    transition: transform 0.14s ease;
-  }
-  .btn-build-main span:first-child { font-size: 24px; line-height: 1.1; }
-  .btn-build-main:active { transform: scale(0.92); }
+--red-top: #ff6b63;
 
-  /* ==================== BARRE DE SÉLECTION BÂTIMENT ==================== */
-  .sel-bar {
-    pointer-events: auto;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    background: var(--panel-bg);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1.5px solid var(--gold);
-    border-radius: 18px;
-    padding: 8px 12px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
-    transform: translateY(120px);
-    opacity: 0;
-    pointer-events: none;
-    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-  }
-  .sel-bar.visible {
-    transform: translateY(0);
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .sel-thumb {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: rgba(255, 235, 190, 0.08);
-    border: 1px solid rgba(245, 210, 122, 0.3);
-    object-fit: contain;
-    padding: 3px;
-  }
-  .sel-info {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 110px;
-  }
-  .sel-title {
-    font-size: 13.5px;
-    font-weight: 800;
-    color: var(--gold);
-  }
-  .sel-sub {
-    font-size: 11px;
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-  .btn-act {
-    border: none;
-    border-radius: 12px;
-    padding: 8px 13px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    transition: transform 0.12s ease, opacity 0.15s ease;
-  }
-  .btn-act:active { transform: scale(0.94); }
-  .btn-act.upgrade {
-    background: linear-gradient(180deg, #43d17f, #1e8f4e);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(30, 143, 78, 0.45);
-  }
-  .btn-act.upgrade.locked {
-    background: rgba(90, 82, 72, 0.85);
-    color: #d0c4b2;
-    box-shadow: none;
-  }
-  .btn-act.move {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #fff;
-  }
-  .btn-close-sel {
-    background: transparent;
-    border: none;
-    color: var(--text-muted);
-    font-size: 18px;
-    padding: 4px 6px;
-    cursor: pointer;
-  }
+--red-bot: #c42b23;
 
-  /* ==================== TIROIR CONSTRUCTION (CARROUSEL BAS) ==================== */
-  .build-sheet {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 30;
-    background: linear-gradient(180deg, rgba(24, 18, 12, 0.96) 0%, rgba(14, 11, 8, 0.98) 100%);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-top: 1.5px solid var(--gold);
-    border-radius: 22px 22px 0 0;
-    padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-    box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.75);
-    transform: translateY(110%);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .build-sheet.open {
-    transform: translateY(0);
-  }
-  .build-sheet-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-  .build-sheet-title {
-    font-size: 13px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--gold);
-  }
-  .btn-sheet-close {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    border: 1px solid var(--panel-border);
-    background: rgba(255, 255, 255, 0.08);
-    color: #fff;
-    font-size: 14px;
-    cursor: pointer;
-  }
-  .build-carousel {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .build-carousel::-webkit-scrollbar { display: none; }
+--blue-top: #5ea4f5;
 
-  .build-card {
-    flex: 0 0 156px;
-    background: linear-gradient(180deg, rgba(52, 39, 25, 0.85) 0%, rgba(30, 22, 14, 0.92) 100%);
-    border: 1px solid rgba(235, 194, 108, 0.35);
-    border-radius: 16px;
-    padding: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    cursor: pointer;
-    transition: transform 0.14s ease, border-color 0.15s ease;
-  }
-  .build-card:active { transform: scale(0.95); }
-  .build-card.disabled {
-    opacity: 0.45;
-    filter: grayscale(0.4);
-  }
-  .build-card-top {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 10px;
-    font-weight: 700;
-    color: var(--text-muted);
-  }
-  .build-card-badge {
-    background: rgba(0, 0, 0, 0.45);
-    padding: 2px 6px;
-    border-radius: 6px;
-    color: var(--gold);
-  }
-  .build-card-img {
-    width: 58px;
-    height: 58px;
-    object-fit: contain;
-    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
-  }
-  .build-card-name {
-    font-size: 12px;
-    font-weight: 800;
-    color: #fff;
-    text-align: center;
-    white-space: nowrap;
-  }
-  .build-card-costs {
-    display: flex;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #f3e2be;
-    background: rgba(0, 0, 0, 0.38);
-    padding: 3px 8px;
-    border-radius: 8px;
-  }
+--blue-bot: #245ca8;
 
-  /* Avertissement orientation portrait */
-  #portrait-warn {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: #121812;
-    z-index: 2000;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 24px;
-    flex-direction: column;
-    gap: 12px;
-  }
-  @media (orientation: portrait) and (max-width: 768px) {
-    #portrait-warn { display: flex; }
-  }
+}
+
+
+
+{
+box-sizing: border-box;
+
+margin: 0;
+
+padding: 0;
+
+user-select: none;
+
+-webkit-user-select: none;
+
+-webkit-tap-highlight-color: transparent;
+
+}
+
+
+
+html, body {
+
+width: 100%;
+
+height: 100%;
+
+overflow: hidden;
+
+background: #1d4e6b;
+
+font-family: 'Trebuchet MS', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+color: var(--ink);
+
+}
+
+
+
+#app-root {
+
+position: fixed;
+
+top: 0;
+
+left: 0;
+
+width: 100vw;
+
+height: 100vh;
+
+overflow: hidden;
+
+background: #1d4e6b;
+
+}
+
+#app-root.rotated {
+
+width: 100vh;
+
+height: 100vw;
+
+transform: rotate(90deg);
+
+transform-origin: top left;
+
+left: 100vw;
+
+top: 0;
+
+}
+
+
+
+canvas {
+
+display: block;
+
+width: 100%;
+
+height: 100%;
+
+touch-action: none;
+
+}
+
+
+
+/* ==================== ÉCRAN DE CHARGEMENT ==================== */
+
+#splash {
+
+position: absolute;
+
+inset: 0;
+
+z-index: 1000;
+
+background: radial-gradient(circle at 50% 40%, #2b6b8f 0%, #112d3f 100%);
+
+display: flex;
+
+flex-direction: column;
+
+justify-content: space-between;
+
+align-items: center;
+
+padding: max(20px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+
+overflow: hidden;
+
+transition: opacity 0.6s ease, visibility 0.6s ease;
+
+}
+
+#splash.hidden {
+
+opacity: 0;
+
+visibility: hidden;
+
+pointer-events: none;
+
+}
+
+#splash-bg {
+
+position: absolute;
+
+inset: 0;
+
+background-size: cover;
+
+background-position: center;
+
+transform: scale(1.06);
+
+animation: kenBurns 12s ease-out forwards;
+
+z-index: 0;
+
+}
+
+@keyframes kenBurns {
+
+from { transform: scale(1.08); }
+
+to { transform: scale(1.0); }
+
+}
+
+#splash-vignette {
+
+position: absolute;
+
+inset: 0;
+
+background: linear-gradient(180deg, rgba(16,20,12,0.45) 0%, rgba(16,20,12,0.08) 45%, rgba(16,20,12,0.78) 100%);
+
+z-index: 1;
+
+}
+
+.splash-header { position: relative; z-index: 2; text-align: center; margin-top: 6px; }
+
+.splash-title {
+
+font-family: Georgia, 'Times New Roman', serif;
+
+font-size: clamp(24px, 5vw, 44px);
+
+font-weight: 900;
+
+letter-spacing: 2.5px;
+
+text-transform: uppercase;
+
+background: linear-gradient(180deg, #fff8dc 0%, #f5c856 55%, #b87a14 100%);
+
+-webkit-background-clip: text;
+
+-webkit-text-fill-color: transparent;
+
+filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+
+}
+
+.splash-sub {
+
+margin-top: 4px;
+
+font-size: 12px;
+
+font-weight: 800;
+
+letter-spacing: 3px;
+
+text-transform: uppercase;
+
+color: #fff3d6;
+
+text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+
+}
+
+.splash-loader {
+
+position: relative;
+
+z-index: 2;
+
+width: min(420px, 80%);
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+gap: 8px;
+
+}
+
+.splash-bar-track {
+
+width: 100%;
+
+height: 13px;
+
+background: rgba(34, 22, 10, 0.82);
+
+border: 2px solid #f5d27a;
+
+border-radius: 999px;
+
+overflow: hidden;
+
+padding: 2px;
+
+}
+
+.splash-bar-fill {
+
+width: 0%;
+
+height: 100%;
+
+border-radius: 999px;
+
+background: linear-gradient(90deg, #d69324 0%, #ffe07d 70%, #fff8d6 100%);
+
+transition: width 0.2s ease-out;
+
+}
+
+.splash-status {
+
+font-size: 12px;
+
+font-weight: 700;
+
+color: #fff6e0;
+
+text-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+
+}
+
+
+
+/* ==================== HUD SUPÉRIEUR PARCHEMIN / BOIS CLAIR ==================== */
+
+.hud-top {
+
+position: absolute;
+
+top: max(10px, env(safe-area-inset-top));
+
+left: max(12px, env(safe-area-inset-left));
+
+right: max(12px, env(safe-area-inset-right));
+
+display: flex;
+
+justify-content: space-between;
+
+align-items: flex-start;
+
+gap: 10px;
+
+pointer-events: none;
+
+z-index: 10;
+
+}
+
+
+
+.empire-card {
+
+pointer-events: auto;
+
+display: flex;
+
+align-items: center;
+
+gap: 10px;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2px solid var(--wood-border);
+
+border-radius: 999px;
+
+padding: 3px 15px 3px 4px;
+
+box-shadow: 0 3px 0 var(--wood-dark), 0 8px 16px rgba(0, 0, 0, 0.28);
+
+cursor: pointer;
+
+}
+
+.crest {
+
+width: 38px;
+
+height: 38px;
+
+border-radius: 50%;
+
+background: linear-gradient(150deg, #ffe07d 0%, #c98318 100%);
+
+border: 2px solid var(--wood-dark);
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+justify-content: center;
+
+color: var(--wood-dark);
+
+font-weight: 900;
+
+line-height: 1;
+
+}
+
+.crest span:first-child { font-size: 8px; opacity: 0.85; }
+
+.crest span:last-child { font-size: 13px; }
+
+.empire-meta { display: flex; flex-direction: column; gap: 1px; }
+
+.empire-era { font-size: 12.5px; font-weight: 900; color: var(--wood-dark); }
+
+.empire-sub {
+
+font-size: 11px;
+
+color: var(--ink-soft);
+
+display: flex;
+
+align-items: center;
+
+gap: 7px;
+
+font-weight: 800;
+
+}
+
+.builder-busy { color: #c44a14; }
+
+.renown-pill { color: #8f5c00; }
+
+.account-pill { color: #245ca8; max-width: 125px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+
+.res-group {
+
+pointer-events: auto;
+
+display: flex;
+
+align-items: center;
+
+gap: 10px;
+
+flex-wrap: wrap;
+
+justify-content: flex-end;
+
+}
+
+.res-gauge {
+
+position: relative;
+
+display: flex;
+
+align-items: center;
+
+justify-content: flex-end;
+
+min-width: 98px;
+
+height: 28px;
+
+background: rgba(46, 30, 14, 0.68);
+
+border: 2px solid var(--wood-border);
+
+border-radius: 999px;
+
+padding: 0 11px 0 28px;
+
+box-shadow: 0 3px 0 var(--wood-dark), 0 6px 12px rgba(0, 0, 0, 0.25);
+
+cursor: pointer;
+
+}
+
+.res-icon {
+
+position: absolute;
+
+left: -5px;
+
+width: 30px;
+
+height: 30px;
+
+border-radius: 50%;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2px solid var(--wood-border);
+
+display: flex;
+
+align-items: center;
+
+justify-content: center;
+
+font-size: 15px;
+
+box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+
+z-index: 2;
+
+}
+
+.res-bar-bg { position: absolute; inset: 2px; border-radius: 999px; overflow: hidden; z-index: 0; }
+
+.res-bar-fill { height: 100%; width: 50%; transition: width 0.35s ease; }
+
+.res-gauge.wood .res-bar-fill { background: linear-gradient(180deg, #d9954c, #9c5b22); }
+
+.res-gauge.food .res-bar-fill { background: linear-gradient(180deg, #7be04c, #3d9922); }
+
+.res-gauge.gold .res-bar-fill { background: linear-gradient(180deg, #ffe054, #c98a12); }
+
+
+
+.res-val {
+
+position: relative;
+
+z-index: 1;
+
+font-size: 12.5px;
+
+font-weight: 900;
+
+color: #fff;
+
+text-shadow: 0 1.5px 0 #1e1206, -1px -1px 0 #1e1206, 1px -1px 0 #1e1206, -1px 1px 0 #1e1206, 1px 1px 0 #1e1206;
+
+}
+
+
+
+/* ==================== TUTORIEL OBLIGATOIRE + FLÈCHE ANIMÉE ==================== */
+
+#tuto-banner {
+
+position: absolute;
+
+top: max(56px, calc(env(safe-area-inset-top) + 46px));
+
+left: 50%;
+
+transform: translateX(-50%);
+
+z-index: 75;
+
+display: none;
+
+align-items: center;
+
+gap: 10px;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2.5px solid var(--wood-border);
+
+border-radius: 16px;
+
+padding: 7px 14px;
+
+box-shadow: 0 4px 0 var(--wood-dark), 0 10px 22px rgba(0, 0, 0, 0.34);
+
+max-width: min(520px, 92%);
+
+pointer-events: none;
+
+}
+
+#tuto-banner.visible { display: flex; }
+
+.tuto-step-badge {
+
+background: linear-gradient(180deg, #f5c84c, #c98818);
+
+border: 1.5px solid var(--wood-dark);
+
+color: var(--wood-dark);
+
+font-size: 10.5px;
+
+font-weight: 900;
+
+padding: 3px 8px;
+
+border-radius: 9px;
+
+white-space: nowrap;
+
+}
+
+.tuto-text {
+
+font-size: 12.5px;
+
+font-weight: 800;
+
+color: var(--ink);
+
+line-height: 1.25;
+
+}
+
+
+
+#tuto-arrow {
+
+position: absolute;
+
+top: 0;
+
+left: 0;
+
+z-index: 95;
+
+display: none;
+
+pointer-events: none;
+
+font-size: 34px;
+
+filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55));
+
+will-change: transform;
+
+}
+
+#tuto-arrow.visible { display: block; }
+
+#tuto-arrow-inner {
+
+display: inline-block;
+
+animation: tutoBounce 0.72s ease-in-out infinite;
+
+}
+
+@keyframes tutoBounce {
+
+0%, 100% { transform: translateY(0) scale(1); }
+
+50% { transform: translateY(-12px) scale(1.12); }
+
+}
+
+
+
+/* ==================== TOAST ==================== */
+
+#toast {
+
+position: absolute;
+
+top: max(106px, calc(env(safe-area-inset-top) + 96px));
+
+left: 50%;
+
+transform: translate(-50%, -8px);
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2px solid var(--wood-border);
+
+color: var(--ink);
+
+padding: 7px 18px;
+
+border-radius: 999px;
+
+font-size: 12.5px;
+
+font-weight: 800;
+
+z-index: 80;
+
+opacity: 0;
+
+pointer-events: none;
+
+transition: opacity 0.22s ease, transform 0.22s ease;
+
+box-shadow: 0 4px 0 var(--wood-dark), 0 8px 18px rgba(0, 0, 0, 0.32);
+
+white-space: nowrap;
+
+}
+
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+
+
+/* ==================== BOUTONS FLOTTANTS ✓ / ✕ ==================== */
+
+#draft-actions {
+
+position: absolute;
+
+top: 0;
+
+left: 0;
+
+display: none;
+
+gap: 14px;
+
+z-index: 25;
+
+pointer-events: none;
+
+will-change: transform;
+
+}
+
+#draft-actions.visible { display: flex; }
+
+.btn-draft {
+
+pointer-events: auto;
+
+width: 46px;
+
+height: 46px;
+
+border-radius: 50%;
+
+border: 2.5px solid #fff;
+
+color: #fff;
+
+font-size: 21px;
+
+font-weight: 900;
+
+display: flex;
+
+align-items: center;
+
+justify-content: center;
+
+cursor: pointer;
+
+box-shadow: 0 4px 0 rgba(0, 0, 0, 0.38), 0 8px 16px rgba(0, 0, 0, 0.35);
+
+}
+
+.btn-draft:active { transform: translateY(2px); }
+
+.btn-draft.confirm { background: linear-gradient(180deg, var(--green-top), var(--green-bot)); }
+
+.btn-draft.confirm.invalid { background: #8f8576; border-color: #e3dcd0; opacity: 0.75; }
+
+.btn-draft.cancel { background: linear-gradient(180deg, var(--red-top), var(--red-bot)); }
+
+
+
+/* ==================== HUD INFÉRIEUR PARCHEMIN / BOIS CLAIR ==================== */
+
+.hud-bottom {
+
+position: absolute;
+
+bottom: max(12px, env(safe-area-inset-bottom));
+
+left: max(12px, env(safe-area-inset-left));
+
+right: max(12px, env(safe-area-inset-right));
+
+display: flex;
+
+justify-content: space-between;
+
+align-items: flex-end;
+
+pointer-events: none;
+
+z-index: 15;
+
+}
+
+
+
+.util-controls { pointer-events: auto; display: flex; gap: 8px; }
+
+.btn-util {
+
+width: 42px;
+
+height: 42px;
+
+border-radius: 13px;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2px solid var(--wood-border);
+
+color: var(--wood-dark);
+
+font-size: 18px;
+
+display: flex;
+
+align-items: center;
+
+justify-content: center;
+
+cursor: pointer;
+
+box-shadow: 0 3px 0 var(--wood-dark), 0 6px 12px rgba(0, 0, 0, 0.25);
+
+}
+
+.btn-util:active { transform: translateY(2px); }
+
+
+
+.action-dock { pointer-events: auto; display: flex; gap: 10px; align-items: flex-end; }
+
+.btn-square {
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+justify-content: center;
+
+width: 64px;
+
+height: 64px;
+
+border-radius: 18px;
+
+font-weight: 900;
+
+font-size: 10.5px;
+
+letter-spacing: 0.3px;
+
+text-transform: uppercase;
+
+cursor: pointer;
+
+position: relative;
+
+}
+
+.btn-square span:first-child { font-size: 24px; line-height: 1.1; }
+
+.btn-square:active { transform: translateY(2px); }
+
+.btn-square.build {
+
+background: linear-gradient(180deg, #ffe07d 0%, #d49022 100%);
+
+border: 2.5px solid var(--wood-dark);
+
+color: var(--wood-dark);
+
+box-shadow: 0 4px 0 var(--wood-dark), 0 8px 16px rgba(0, 0, 0, 0.3);
+
+}
+
+.btn-square.attack {
+
+background: linear-gradient(180deg, var(--red-top) 0%, var(--red-bot) 100%);
+
+border: 2.5px solid #59110d;
+
+color: #fff;
+
+text-shadow: 0 1.5px 0 #59110d;
+
+box-shadow: 0 4px 0 #59110d, 0 8px 16px rgba(0, 0, 0, 0.3);
+
+}
+
+.army-badge {
+
+position: absolute;
+
+top: -6px;
+
+right: -6px;
+
+background: var(--wood-dark);
+
+border: 2px solid var(--gold);
+
+color: #fff;
+
+font-size: 10px;
+
+font-weight: 900;
+
+padding: 2px 6px;
+
+border-radius: 999px;
+
+}
+
+
+
+/* ==================== BARRE DE SÉLECTION BÂTIMENT / ARBRE ==================== */
+
+.sel-bar {
+
+pointer-events: auto;
+
+display: flex;
+
+align-items: center;
+
+gap: 10px;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2.5px solid var(--wood-border);
+
+border-radius: 18px;
+
+padding: 7px 12px;
+
+box-shadow: 0 4px 0 var(--wood-dark), 0 10px 24px rgba(0, 0, 0, 0.32);
+
+transform: translateY(120px);
+
+opacity: 0;
+
+pointer-events: none;
+
+transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+
+}
+
+.sel-bar.visible { transform: translateY(0); opacity: 1; pointer-events: auto; }
+
+.sel-thumb {
+
+width: 42px;
+
+height: 42px;
+
+border-radius: 11px;
+
+background: rgba(141, 91, 44, 0.14);
+
+border: 1.5px solid rgba(141, 91, 44, 0.35);
+
+object-fit: contain;
+
+padding: 3px;
+
+}
+
+.sel-info { display: flex; flex-direction: column; gap: 2px; min-width: 105px; }
+
+.sel-title { font-size: 13px; font-weight: 900; color: var(--wood-dark); }
+
+.sel-sub { font-size: 10.5px; color: var(--ink-soft); font-weight: 800; }
+
+.btn-act {
+
+border: 2px solid rgba(0, 0, 0, 0.25);
+
+border-radius: 11px;
+
+padding: 7px 11px;
+
+font-size: 11.5px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+display: flex;
+
+align-items: center;
+
+gap: 4px;
+
+box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+
+}
+
+.btn-act:active { transform: translateY(2px); }
+
+.btn-act.upgrade { background: linear-gradient(180deg, var(--green-top), var(--green-bot)); color: #fff; text-shadow: 0 1px 0 #145e30; }
+
+.btn-act.upgrade.locked { background: #a89b86; color: #fbf3e2; }
+
+.btn-act.train { background: linear-gradient(180deg, var(--red-top), var(--red-bot)); color: #fff; text-shadow: 0 1px 0 #59110d; }
+
+.btn-act.research { background: linear-gradient(180deg, var(--blue-top), var(--blue-bot)); color: #fff; text-shadow: 0 1px 0 #143666; }
+
+.btn-act.move { background: linear-gradient(180deg, #fffaf0, #e0d0b0); color: var(--wood-dark); border-color: var(--wood-border); }
+
+.btn-close-sel { background: transparent; border: none; color: var(--wood-dark); font-size: 18px; font-weight: 900; padding: 4px; cursor: pointer; }
+
+
+
+/* ==================== TIROIR CONSTRUCTION ==================== */
+
+.build-sheet {
+
+position: absolute;
+
+left: 0;
+
+right: 0;
+
+bottom: 0;
+
+z-index: 30;
+
+background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
+
+border-top: 3px solid var(--wood-border);
+
+border-radius: 22px 22px 0 0;
+
+padding: 12px max(16px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+
+box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.34);
+
+transform: translateY(110%);
+
+transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+}
+
+.build-sheet.open { transform: translateY(0); }
+
+.build-sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+
+.build-sheet-title { font-size: 13.5px; font-weight: 900; letter-spacing: 0.8px; text-transform: uppercase; color: var(--wood-dark); }
+
+.btn-sheet-close {
+
+width: 30px; height: 30px; border-radius: 50%;
+
+border: 2px solid var(--wood-border);
+
+background: #fff7e6;
+
+color: var(--wood-dark); font-size: 14px; font-weight: 900; cursor: pointer;
+
+}
+
+.build-carousel { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+
+.build-carousel::-webkit-scrollbar { display: none; }
+
+.build-card {
+
+flex: 0 0 144px;
+
+background: linear-gradient(180deg, #fffcf5 0%, #f0e1c4 100%);
+
+border: 2px solid var(--wood-border);
+
+border-radius: 16px;
+
+padding: 9px;
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+gap: 5px;
+
+cursor: pointer;
+
+box-shadow: 0 3px 0 rgba(71, 42, 16, 0.3);
+
+}
+
+.build-card:active { transform: translateY(2px); }
+
+.build-card.disabled { opacity: 0.48; filter: grayscale(0.4); }
+
+.build-card-top { width: 100%; display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--ink-soft); }
+
+.build-card-badge { background: rgba(141, 91, 44, 0.16); padding: 2px 6px; border-radius: 6px; color: var(--wood-dark); }
+
+.build-card-img { width: 52px; height: 52px; object-fit: contain; }
+
+.build-card-name { font-size: 12px; font-weight: 900; color: var(--ink); text-align: center; }
+
+.build-card-costs {
+
+display: flex; gap: 5px; font-size: 10.5px; font-weight: 800; color: var(--wood-dark);
+
+background: rgba(141, 91, 44, 0.15); padding: 3px 7px; border-radius: 8px;
+
+}
+
+
+
+/* ==================== MODALES PARCHEMIN / BOIS CLAIR ==================== */
+
+.modal-backdrop {
+
+position: absolute;
+
+inset: 0;
+
+z-index: 60;
+
+background: rgba(14, 30, 42, 0.52);
+
+backdrop-filter: blur(3px);
+
+-webkit-backdrop-filter: blur(3px);
+
+display: none;
+
+align-items: center;
+
+justify-content: center;
+
+padding: 16px;
+
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-backdrop.auth-lock { z-index: 1100; background: rgba(10, 22, 32, 0.72); }
+
+.modal-box {
+
+width: min(620px, 95%);
+
+max-height: 90%;
+
+overflow-y: auto;
+
+background: linear-gradient(180deg, var(--parchment-top) 0%, var(--parchment-bot) 100%);
+
+border: 3px solid var(--wood-border);
+
+border-radius: 22px;
+
+padding: 16px 18px;
+
+box-shadow: 0 6px 0 var(--wood-dark), 0 18px 40px rgba(0, 0, 0, 0.42);
+
+}
+
+.modal-head {
+
+display: flex;
+
+justify-content: space-between;
+
+align-items: center;
+
+margin-bottom: 12px;
+
+padding-bottom: 8px;
+
+border-bottom: 2px solid rgba(141, 91, 44, 0.25);
+
+}
+
+.modal-title { font-size: 16px; font-weight: 900; color: var(--wood-dark); }
+
+.modal-sub { font-size: 11.5px; color: var(--ink-soft); font-weight: 700; }
+
+
+
+.auth-form { display: flex; flex-direction: column; gap: 9px; }
+
+.auth-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 2px; }
+
+.auth-input {
+
+width: 100%;
+
+padding: 10px 13px;
+
+border-radius: 12px;
+
+border: 2px solid var(--wood-border);
+
+background: #fffcf5;
+
+color: var(--ink);
+
+font-size: 13.5px;
+
+font-weight: 800;
+
+user-select: text;
+
+-webkit-user-select: text;
+
+outline: none;
+
+}
+
+.auth-input:focus { border-color: var(--wood-dark); box-shadow: 0 0 0 2px rgba(245, 200, 76, 0.45); }
+
+.auth-error {
+
+color: #b51f17;
+
+font-size: 11.5px;
+
+font-weight: 900;
+
+min-height: 14px;
+
+}
+
+.auth-accounts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+
+.auth-chip {
+
+padding: 6px 10px;
+
+border-radius: 10px;
+
+border: 1.5px solid var(--wood-border);
+
+background: #fff7e6;
+
+color: var(--wood-dark);
+
+font-size: 11.5px;
+
+font-weight: 800;
+
+cursor: pointer;
+
+}
+
+
+
+.combat-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+
+.tab-btn {
+
+flex: 1;
+
+padding: 9px 12px;
+
+border-radius: 12px;
+
+border: 2px solid var(--wood-border);
+
+background: #fffcf5;
+
+color: var(--wood-dark);
+
+font-size: 12.5px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+}
+
+.tab-btn.active {
+
+background: linear-gradient(180deg, #ffe07d, #d49022);
+
+border-color: var(--wood-dark);
+
+box-shadow: 0 2px 0 var(--wood-dark);
+
+}
+
+.mp-placeholder {
+
+background: #fffcf5;
+
+border: 2px dashed var(--wood-border);
+
+border-radius: 16px;
+
+padding: 24px 16px;
+
+text-align: center;
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+gap: 8px;
+
+}
+
+.mp-badge {
+
+background: linear-gradient(180deg, #ffe07d, #d49022);
+
+border: 2px solid var(--wood-dark);
+
+color: var(--wood-dark);
+
+padding: 4px 12px;
+
+border-radius: 999px;
+
+font-size: 12px;
+
+font-weight: 900;
+
+}
+
+
+
+.troop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+
+.troop-card {
+
+background: linear-gradient(180deg, #fffcf5, #f0e1c4);
+
+border: 2px solid var(--wood-border);
+
+border-radius: 16px;
+
+padding: 10px;
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+gap: 4px;
+
+text-align: center;
+
+}
+
+.troop-card.locked { opacity: 0.5; filter: grayscale(0.5); }
+
+.troop-emoji { font-size: 28px; }
+
+.troop-name { font-size: 13px; font-weight: 900; color: var(--ink); }
+
+.troop-desc { font-size: 10px; color: var(--ink-soft); font-weight: 700; line-height: 1.25; }
+
+.troop-count { font-size: 11px; font-weight: 900; color: var(--wood-dark); }
+
+.btn-train-one {
+
+width: 100%;
+
+margin-top: 4px;
+
+border: 2px solid #145e30;
+
+border-radius: 10px;
+
+padding: 7px;
+
+background: linear-gradient(180deg, var(--green-top), var(--green-bot));
+
+color: #fff;
+
+text-shadow: 0 1px 0 #145e30;
+
+font-size: 11px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+}
+
+.btn-train-one.locked { background: #a69883; border-color: #756b5b; text-shadow: none; cursor: not-allowed; }
+
+.btn-train-one:active { transform: translateY(1px); }
+
+
+
+.village-list { display: flex; flex-direction: column; gap: 9px; }
+
+.village-row {
+
+display: flex;
+
+justify-content: space-between;
+
+align-items: center;
+
+gap: 10px;
+
+background: linear-gradient(180deg, #fffcf5, #f0e1c4);
+
+border: 2px solid var(--wood-border);
+
+border-radius: 14px;
+
+padding: 10px 12px;
+
+}
+
+.village-info h4 { font-size: 13.5px; color: var(--wood-dark); margin-bottom: 2px; font-weight: 900; }
+
+.village-loot { display: flex; gap: 8px; margin-top: 4px; font-size: 11px; font-weight: 800; color: var(--ink); }
+
+.btn-raid {
+
+border: 2px solid #59110d;
+
+border-radius: 12px;
+
+padding: 9px 14px;
+
+background: linear-gradient(180deg, var(--red-top), var(--red-bot));
+
+color: #fff;
+
+text-shadow: 0 1px 0 #59110d;
+
+font-size: 12px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+white-space: nowrap;
+
+}
+
+.btn-raid:active { transform: translateY(1px); }
+
+
+
+.lang-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 14px; }
+
+.btn-lang {
+
+padding: 9px 8px;
+
+border-radius: 12px;
+
+border: 2px solid var(--wood-border);
+
+background: #fffcf5;
+
+color: var(--ink);
+
+font-size: 12px;
+
+font-weight: 800;
+
+cursor: pointer;
+
+}
+
+.btn-lang.active {
+
+background: linear-gradient(180deg, #ffe07d, #d49022);
+
+border-color: var(--wood-dark);
+
+color: var(--wood-dark);
+
+}
+
+.settings-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+
+.btn-danger {
+
+border: 2px solid #59110d;
+
+border-radius: 12px;
+
+padding: 9px 14px;
+
+background: linear-gradient(180deg, var(--red-top), var(--red-bot));
+
+color: #fff;
+
+font-size: 12px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+}
+
+
+
+/* ==================== HUD MODE BATAILLE ==================== */
+
+#battle-hud-top {
+
+position: absolute;
+
+top: max(10px, env(safe-area-inset-top));
+
+left: max(12px, env(safe-area-inset-left));
+
+right: max(12px, env(safe-area-inset-right));
+
+display: none;
+
+justify-content: space-between;
+
+align-items: center;
+
+pointer-events: none;
+
+z-index: 20;
+
+}
+
+#battle-hud-top.active { display: flex; }
+
+.battle-pill {
+
+pointer-events: auto;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2px solid var(--wood-border);
+
+border-radius: 14px;
+
+padding: 6px 14px;
+
+display: flex;
+
+align-items: center;
+
+gap: 12px;
+
+font-size: 13px;
+
+font-weight: 900;
+
+color: var(--ink);
+
+box-shadow: 0 3px 0 var(--wood-dark);
+
+}
+
+.btn-retreat {
+
+pointer-events: auto;
+
+background: linear-gradient(180deg, var(--red-top), var(--red-bot));
+
+border: 2px solid #59110d;
+
+color: #fff;
+
+padding: 8px 14px;
+
+border-radius: 12px;
+
+font-size: 12px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+box-shadow: 0 3px 0 #59110d;
+
+}
+
+
+
+#battle-hud-bottom {
+
+position: absolute;
+
+bottom: max(12px, env(safe-area-inset-bottom));
+
+left: 50%;
+
+transform: translateX(-50%);
+
+display: none;
+
+gap: 8px;
+
+z-index: 20;
+
+background: linear-gradient(180deg, var(--parchment-top), var(--parchment-bot));
+
+border: 2.5px solid var(--wood-border);
+
+border-radius: 18px;
+
+padding: 8px 12px;
+
+box-shadow: 0 4px 0 var(--wood-dark), 0 10px 24px rgba(0, 0, 0, 0.34);
+
+}
+
+#battle-hud-bottom.active { display: flex; }
+
+.deploy-btn {
+
+width: 78px;
+
+padding: 6px 5px;
+
+border-radius: 12px;
+
+background: #fffcf5;
+
+border: 2px solid var(--wood-border);
+
+color: var(--ink);
+
+display: flex;
+
+flex-direction: column;
+
+align-items: center;
+
+gap: 2px;
+
+cursor: pointer;
+
+}
+
+.deploy-btn.selected { border-color: var(--green-bot); background: #d9f7e3; transform: translateY(-4px); }
+
+.deploy-btn.empty { opacity: 0.4; }
+
+.deploy-btn span:first-child { font-size: 21px; }
+
+.deploy-btn span:nth-child(2) { font-size: 10px; font-weight: 900; }
+
+.deploy-btn span:last-child { font-size: 11px; font-weight: 900; color: var(--wood-dark); }
+
+
+
+.report-stars { font-size: 36px; text-align: center; margin: 8px 0; letter-spacing: 6px; }
+
+.report-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+
+.report-stat {
+
+background: #fffcf5;
+
+border: 2px solid var(--wood-border);
+
+border-radius: 12px;
+
+padding: 8px 10px;
+
+font-size: 12px;
+
+font-weight: 800;
+
+color: var(--ink);
+
+}
+
+.btn-return-home {
+
+width: 100%;
+
+padding: 11px;
+
+border-radius: 14px;
+
+border: 2.5px solid var(--wood-dark);
+
+background: linear-gradient(180deg, #ffe07d, #d49022);
+
+color: var(--wood-dark);
+
+font-size: 14px;
+
+font-weight: 900;
+
+cursor: pointer;
+
+box-shadow: 0 3px 0 var(--wood-dark);
+
+}
+
 </style>
+
 </head>
+
 <body>
 
-<!-- Écran portrait -->
-<div id="portrait-warn">
-  <div style="font-size:42px;">📱🔄</div>
-  <h2 style="color:var(--gold);">Mode paysage requis</h2>
-  <p style="color:var(--text-muted);font-size:14px;">Tourne ton téléphone à l'horizontale pour jouer à Empire des Siècles.</p>
+
+
+<div id="app-root">
+
+<!-- Écran de chargement -->
+
+<div id="splash">
+
+<div id="splash-bg"></div>
+
+<div id="splash-vignette"></div>
+
+<div class="splash-header">
+
+<div class="splash-title" id="splash-title">Empire des Siècles</div>
+
+<div class="splash-sub" id="splash-sub">An 0 • Antiquité</div>
+
 </div>
 
-<!-- Écran de chargement avec illustration -->
-<div id="splash">
-  <div id="splash-bg"></div>
-  <div id="splash-vignette"></div>
-  <div class="splash-header">
-    <div class="splash-title">Empire des Siècles</div>
-    <div class="splash-sub">An 0 • Bois &amp; Chaume</div>
-  </div>
-  <div class="splash-loader">
-    <div class="splash-bar-track">
-      <div class="splash-bar-fill" id="splash-fill"></div>
-    </div>
-    <div class="splash-status" id="splash-status">Chargement de l'empire… 0%</div>
-  </div>
+<div class="splash-loader">
+
+<div class="splash-bar-track"><div class="splash-bar-fill" id="splash-fill"></div></div>
+
+<div class="splash-status" id="splash-status">0%</div>
+
 </div>
+
+</div>
+
+
+
+<!-- Modale Connexion / Création de compte protégée par mot de passe -->
+
+<div class="modal-backdrop auth-lock" id="modal-auth">
+
+<div class="modal-box" style="max-width:440px;">
+
+<div class="modal-head">
+
+<div>
+
+<div class="modal-title" id="lbl-auth-title">🛡️ Compte Gouverneur</div>
+
+<div class="modal-sub" id="lbl-auth-sub">Pseudo + mot de passe requis pour protéger ta sauvegarde</div>
+
+</div>
+
+</div>
+
+<div class="auth-form">
+
+<div class="auth-mode-tabs">
+
+<button type="button" class="tab-btn active" id="tab-auth-login">🔑 Connexion</button>
+
+<button type="button" class="tab-btn" id="tab-auth-register">✨ Créer un compte</button>
+
+</div>
+
+<input class="auth-input" type="text" id="auth-username" maxlength="24" placeholder="Pseudo du compte..." autocomplete="username">
+
+<input class="auth-input" type="password" id="auth-password" maxlength="64" placeholder="Mot de passe (4 caractères min.)..." autocomplete="current-password">
+
+<input class="auth-input" type="password" id="auth-password-confirm" maxlength="64" placeholder="Confirmer le mot de passe..." style="display:none;" autocomplete="new-password">
+
+<div class="auth-error" id="auth-error"></div>
+
+<button type="button" class="btn-return-home" id="btn-auth-submit">🔑 Se connecter</button>
+
+<div id="auth-saved-wrap" style="display:none;">
+
+<div class="modal-sub" style="margin-bottom:4px;" id="lbl-auth-existing">Comptes enregistrés sur cet appareil (mot de passe requis) :</div>
+
+<div class="auth-accounts" id="auth-saved-list"></div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- Tutoriel obligatoire -->
+
+<div id="tuto-banner">
+
+<span class="tuto-step-badge" id="tuto-badge">1/4</span>
+
+<span class="tuto-text" id="tuto-text"></span>
+
+</div>
+
+<div id="tuto-arrow"><span id="tuto-arrow-inner">⬇️</span></div>
+
+
 
 <div id="toast"></div>
 
-<!-- Boutons flottants Valider / Annuler -->
+
+
+<!-- Boutons flottants ✓ / ✕ -->
+
 <div id="draft-actions">
-  <button class="btn-draft cancel" id="btn-draft-cancel" title="Annuler">✕</button>
-  <button class="btn-draft confirm" id="btn-draft-confirm" title="Valider">✓</button>
+
+<button class="btn-draft cancel" id="btn-draft-cancel">✕</button>
+
+<button class="btn-draft confirm" id="btn-draft-confirm">✓</button>
+
 </div>
 
-<!-- HUD Supérieur -->
-<div class="hud-top">
-  <div class="empire-card">
-    <div class="crest">
-      <span>AN</span>
-      <span id="ui-year">0</span>
-    </div>
-    <div class="empire-meta">
-      <div class="empire-era" id="ui-era">Bois &amp; Chaume</div>
-      <div class="empire-sub">
-        <span id="ui-builder">👷 1/1 libre</span>
-      </div>
-    </div>
-  </div>
 
-  <div class="res-group">
-    <div class="res-gauge wood">
-      <div class="res-icon">🪵</div>
-      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-wood"></div></div>
-      <div class="res-text">
-        <span class="res-val"><span id="ui-wood">260</span>/<span id="ui-cap">500</span></span>
-        <span class="res-rate" id="ui-wood-rate">+3/min</span>
-      </div>
-    </div>
 
-    <div class="res-gauge food">
-      <div class="res-icon">🌾</div>
-      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-food"></div></div>
-      <div class="res-text">
-        <span class="res-val"><span id="ui-food">220</span>/<span id="ui-cap2">500</span></span>
-        <span class="res-rate" id="ui-food-rate">+3/min</span>
-      </div>
-    </div>
+<!-- HUD Supérieur (Village) -->
 
-    <div class="res-gauge gold">
-      <div class="res-icon">🪙</div>
-      <div class="res-bar-bg"><div class="res-bar-fill" id="bar-gold"></div></div>
-      <div class="res-text">
-        <span class="res-val"><span id="ui-gold">100</span>/<span id="ui-cap3">500</span></span>
-        <span class="res-rate" id="ui-gold-rate">+1/min</span>
-      </div>
-    </div>
-  </div>
+<div class="hud-top" id="village-hud-top">
+
+<div class="empire-card" id="empire-card-btn" title="Compte">
+
+<div class="crest">
+
+<span id="ui-year-lbl">AN</span>
+
+<span id="ui-year">0</span>
+
 </div>
+
+<div class="empire-meta">
+
+<div class="empire-era" id="ui-era">Antiquité</div>
+
+<div class="empire-sub">
+
+<span id="ui-builder">👷 1/1</span>
+
+<span>•</span>
+
+<span class="renown-pill">👑 <span id="ui-renown">0</span></span>
+
+<span>•</span>
+
+<span class="account-pill" id="ui-account">👤 —</span>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<div class="res-group">
+
+<div class="res-gauge wood" id="gauge-wood">
+
+<div class="res-icon">🪵</div>
+
+<div class="res-bar-bg"><div class="res-bar-fill" id="bar-wood"></div></div>
+
+<span class="res-val"><span id="ui-wood">550</span>/<span id="ui-cap">700</span></span>
+
+</div>
+
+
+
+<div class="res-gauge food" id="gauge-food">
+
+<div class="res-icon">🌾</div>
+
+<div class="res-bar-bg"><div class="res-bar-fill" id="bar-food"></div></div>
+
+<span class="res-val"><span id="ui-food">450</span>/<span id="ui-cap2">700</span></span>
+
+</div>
+
+
+
+<div class="res-gauge gold" id="gauge-gold">
+
+<div class="res-icon">🪙</div>
+
+<div class="res-bar-bg"><div class="res-bar-fill" id="bar-gold"></div></div>
+
+<span class="res-val"><span id="ui-gold">150</span>/<span id="ui-cap3">700</span></span>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- HUD Mode Bataille -->
+
+<div id="battle-hud-top">
+
+<div class="battle-pill">
+
+<span id="bt-name" style="color:var(--wood-dark);">Campement</span>
+
+<span>•</span>
+
+<span id="bt-pct">0%</span>
+
+<span id="bt-stars">☆☆☆</span>
+
+<span>•</span>
+
+<span>⏱️ <span id="bt-timer">02:00</span></span>
+
+</div>
+
+<button class="btn-retreat" id="btn-retreat">🏳️ Retraite</button>
+
+</div>
+
+
+
+<div id="battle-hud-bottom"></div>
+
+
 
 <canvas id="game"></canvas>
 
-<!-- HUD Inférieur -->
-<div class="hud-bottom">
-  <div class="util-controls">
-    <button class="btn-util" id="zoom-reset" title="Recentrer sur le village">🗺️</button>
-    <button class="btn-util" id="btn-fullscreen" title="Plein écran">⛶</button>
-  </div>
 
-  <div class="sel-bar" id="sel-bar">
-    <img class="sel-thumb" id="sel-thumb" src="" alt="">
-    <div class="sel-info">
-      <div class="sel-title" id="sel-title">Palais</div>
-      <div class="sel-sub" id="sel-sub">Niveau 1</div>
-    </div>
-    <button class="btn-act upgrade" id="btn-upgrade">⬆️ Améliorer</button>
-    <button class="btn-act move" id="btn-move">✥</button>
-    <button class="btn-close-sel" id="btn-deselect">✕</button>
-  </div>
 
-  <button class="btn-build-main" id="btn-build">
-    <span>🔨</span>
-    <span>Bâtir</span>
-  </button>
+<!-- HUD Inférieur (Village) -->
+
+<div class="hud-bottom" id="village-hud-bottom">
+
+<div class="util-controls">
+
+<button class="btn-util" id="btn-settings" title="Paramètres">⚙️</button>
+
+<button class="btn-util" id="btn-map-toggle" title="Carte entière / Village">🗺️</button>
+
+<button class="btn-util" id="btn-fullscreen" title="Plein écran">⛶</button>
+
 </div>
 
-<!-- Menu Construction Coulissant -->
+
+
+<div class="sel-bar" id="sel-bar">
+
+<img class="sel-thumb" id="sel-thumb" src="" alt="">
+
+<div class="sel-info">
+
+<div class="sel-title" id="sel-title">Palais</div>
+
+<div class="sel-sub" id="sel-sub">Niveau 1</div>
+
+</div>
+
+<button class="btn-act train" id="btn-train" style="display:none;">⚔️ Former</button>
+
+<button class="btn-act research" id="btn-research" style="display:none;">📜 Recherche</button>
+
+<button class="btn-act upgrade" id="btn-upgrade">⬆️ Améliorer</button>
+
+<button class="btn-act upgrade" id="btn-cut-wood" style="display:none;">🪵 +25</button>
+
+<button class="btn-act research" id="btn-cut-food" style="display:none;">🌾 +15</button>
+
+<button class="btn-act move" id="btn-move">✥</button>
+
+<button class="btn-close-sel" id="btn-deselect">✕</button>
+
+</div>
+
+
+
+<div class="action-dock">
+
+<button class="btn-square attack" id="btn-attack">
+
+<span>⚔️</span>
+
+<span id="lbl-attack">Attaquer</span>
+
+<span class="army-badge" id="ui-army-badge">0/0</span>
+
+</button>
+
+<button class="btn-square build" id="btn-build">
+
+<span>🔨</span>
+
+<span id="lbl-build">Bâtir</span>
+
+</button>
+
+</div>
+
+</div>
+
+
+
+<!-- Menu Construction -->
+
 <div class="build-sheet" id="build-sheet">
-  <div class="build-sheet-header">
-    <span class="build-sheet-title">Construire un bâtiment</span>
-    <button class="btn-sheet-close" id="btn-sheet-close">✕</button>
-  </div>
-  <div class="build-carousel" id="build-carousel"></div>
+
+<div class="build-sheet-header">
+
+<span class="build-sheet-title" id="lbl-build-sheet">Construire un bâtiment</span>
+
+<button class="btn-sheet-close" id="btn-sheet-close">✕</button>
+
 </div>
+
+<div class="build-carousel" id="build-carousel"></div>
+
+</div>
+
+
+
+<!-- Modale Caserne -->
+
+<div class="modal-backdrop" id="modal-train">
+
+<div class="modal-box">
+
+<div class="modal-head">
+
+<div>
+
+<div class="modal-title" id="lbl-train-title">⚔️ Caserne — Former des troupes</div>
+
+<div class="modal-sub"><span id="lbl-army-cur">Armée</span> : <strong id="train-cap">0 / 10</strong></div>
+
+</div>
+
+<button class="btn-sheet-close" onclick="closeModals()">✕</button>
+
+</div>
+
+<div class="troop-grid" id="troop-grid"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- Modale Université -->
+
+<div class="modal-backdrop" id="modal-research">
+
+<div class="modal-box">
+
+<div class="modal-head">
+
+<div>
+
+<div class="modal-title" id="lbl-res-title">📜 Université — Améliorer tes troupes</div>
+
+<div class="modal-sub" id="lbl-res-sub">Plafond : Niveau Université × 2</div>
+
+</div>
+
+<button class="btn-sheet-close" onclick="closeModals()">✕</button>
+
+</div>
+
+<div class="troop-grid" id="research-grid"></div>
+
+</div>
+
+</div>
+
+
+
+<!-- Modale Onglet Combat (Hors-ligne / Multijoueur) -->
+
+<div class="modal-backdrop" id="modal-attack">
+
+<div class="modal-box">
+
+<div class="modal-head">
+
+<div>
+
+<div class="modal-title" id="lbl-atk-title">⚔️ Combat</div>
+
+<div class="modal-sub" id="lbl-atk-sub">Choisis ton mode de combat</div>
+
+</div>
+
+<button class="btn-sheet-close" onclick="closeModals()">✕</button>
+
+</div>
+
+<div class="combat-tabs">
+
+<button type="button" class="tab-btn active" id="tab-offline">🗺️ Hors-ligne</button>
+
+<button type="button" class="tab-btn" id="tab-multi">🌐 Multijoueur</button>
+
+</div>
+
+<div id="combat-panel-offline">
+
+<div class="village-list" id="village-list"></div>
+
+</div>
+
+<div id="combat-panel-multi" style="display:none;">
+
+<div class="mp-placeholder">
+
+<div style="font-size:32px;">🌐</div>
+
+<div class="mp-badge">Prochainement...</div>
+
+<div class="modal-sub" style="max-width:340px;">
+
+Les raids entre joueurs et classements d'empires arriveront dans une prochaine mise à jour.
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- Modale Paramètres -->
+
+<div class="modal-backdrop" id="modal-settings">
+
+<div class="modal-box">
+
+<div class="modal-head">
+
+<div>
+
+<div class="modal-title" id="lbl-set-title">⚙️ Paramètres</div>
+
+<div class="modal-sub" id="lbl-set-sub">Compte, Langue &amp; Gestion du village</div>
+
+</div>
+
+<button class="btn-sheet-close" onclick="closeModals()">✕</button>
+
+</div>
+
+<div style="font-size:12.5px;font-weight:900;color:var(--wood-dark);margin-bottom:6px;">👤 Compte actif : <span id="set-account-name">—</span></div>
+
+<div class="settings-actions" style="margin-top:0;margin-bottom:12px;">
+
+<button type="button" class="btn-act move" id="btn-switch-account">🔄 Changer de compte</button>
+
+<button type="button" class="btn-act move" id="btn-logout-account">🚪 Déconnexion</button>
+
+</div>
+
+<div style="font-size:12.5px;font-weight:900;color:var(--wood-dark);" id="lbl-lang-sec">🌍 Langue du jeu</div>
+
+<div class="lang-grid" id="lang-grid"></div>
+
+<div class="settings-actions">
+
+<button type="button" class="btn-act move" id="btn-set-center">🗺️ Recentrer village</button>
+
+<button type="button" class="btn-danger" id="btn-set-reset">🗑️ Réinitialiser la partie</button>
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<!-- Modale Rapport de Bataille -->
+
+<div class="modal-backdrop" id="modal-report">
+
+<div class="modal-box" style="text-align:center;">
+
+<div class="modal-title" id="rep-title" style="font-size:20px;">Victoire !</div>
+
+<div class="report-stars" id="rep-stars">⭐⭐⭐</div>
+
+<div class="report-grid" id="rep-stats"></div>
+
+<button type="button" class="btn-return-home" id="btn-return-home">🏛️ Retourner au village</button>
+
+</div>
+
+</div>
+
+</div>
+
 
 <script>
-const GRID_SIZE = 60;
+const GRID_SIZE = 40;
 const TILE_W = 84;
 const TILE_H = 42;
-const GROUND_PATCH = 60;
 
 const MAX_BUILDERS = 1;
-const BASE_CAP = 500;
+const BASE_CAP = 700;
 const BASE_PROD_WOOD = 3;
 const BASE_PROD_FOOD = 3;
 const BASE_PROD_GOLD = 1;
 const TREE_MIN_MS = 10 * 60 * 60 * 1000;
 const TREE_MAX_MS = 15 * 60 * 60 * 1000;
-const MAX_TREES = 70;
-const SAVE_KEY = 'eds_save_60_v3';
+const MAX_TREES = 40;
+const TREE_YIELD_WOOD = 25;
+const TREE_YIELD_FOOD = 15;
+const SESSION_KEY = 'empire_des_siecles_active_account_v2';
+const ACCOUNTS_DB_KEY = 'empire_des_siecles_accounts_db_v1';
 
-const CATALOG = {
-  palais: {
-    name: 'Palais',
-    fp: 3,
-    buildable: true,
-    maxCount: 1,
-    buildTime: 300,
-    asset: './assets/palais_nv1.png',
-    maxPx: 380,
-    scale: 1.25,
-    offsetY: 0.10,
-    costWood: 220,
-    costFood: 180,
-    costGold: 50,
-    prodWood: 6,
-    prodFood: 6,
-    prodGold: 4,
-    capBonus: 400
-  },
-  bucherons: {
-    name: 'Bûcherons',
-    fp: 2,
-    buildable: true,
-    maxCount: 1,
-    buildTime: 60,
-    asset: './assets/bucherons_nv1.png',
-    maxPx: 320,
-    scale: 1.22,
-    offsetY: 0.08,
-    costWood: 120,
-    costFood: 90,
-    costGold: 0,
-    prodWood: 18,
-    prodFood: 0,
-    prodGold: 0,
-    capBonus: 0
-  },
-  ferme: {
-    name: 'Ferme',
-    fp: 2,
-    buildable: true,
-    maxCount: 1,
-    buildTime: 60,
-    asset: './assets/ferme_nv1.png',
-    maxPx: 320,
-    scale: 1.22,
-    offsetY: 0.08,
-    costWood: 100,
-    costFood: 110,
-    costGold: 0,
-    prodWood: 0,
-    prodFood: 18,
-    prodGold: 0,
-    capBonus: 0
-  },
-  entrepot: {
-    name: 'Entrepôt',
-    fp: 2,
-    buildable: true,
-    maxCount: 1,
-    buildTime: 60,
-    asset: './assets/entrepot_nv1.png',
-    maxPx: 320,
-    scale: 1.22,
-    offsetY: 0.08,
-    costWood: 180,
-    costFood: 140,
-    costGold: 40,
-    prodWood: 0,
-    prodFood: 0,
-    prodGold: 0,
-    capBonus: 600
-  },
-  arbre: {
-    name: 'Arbre',
-    fp: 1,
-    buildable: false,
-    asset: './assets/arbre.png',
-    maxPx: 160,
-    scale: 1.25,
-    offsetY: 0.08
-  }
+function normalizeAcctId(username) {
+return username.trim().toLowerCase();
+}
+
+function accountSaveKey(username) {
+return `empire_des_siecles_save_40_acct_${encodeURIComponent(normalizeAcctId(username))}`;
+}
+
+function getAccountsDb() {
+try {
+const raw = JSON.parse(localStorage.getItem(ACCOUNTS_DB_KEY));
+return raw && typeof raw === 'object' ? raw : {};
+} catch (e) { return {}; }
+}
+
+function setAccountsDb(db) {
+localStorage.setItem(ACCOUNTS_DB_KEY, JSON.stringify(db));
+}
+
+async function hashPassword(username, password) {
+const payload = `${normalizeAcctId(username)}::${password}`;
+if (window.crypto?.subtle) {
+const buf = new TextEncoder().encode(payload);
+const digest = await window.crypto.subtle.digest('SHA-256', buf);
+return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+let h = 2166136261;
+for (let i = 0; i < payload.length; i++) {
+h ^= payload.charCodeAt(i);
+h = Math.imul(h, 16777619);
+}
+return (h >>> 0).toString(16);
+}
+
+const I18N = {
+fr: {
+label: '🇫🇷 Français', title: 'Empire des Siècles', year: 'AN',
+ages: ['Antiquité', 'Âge Impérial', 'Antiquité tardive', 'Âge des Royaumes', 'Haut Moyen Âge'],
+build: 'Bâtir', attack: 'Attaquer', buildSheet: 'Construire un bâtiment',
+train: 'Former', research: 'Recherche', retreat: 'Retraite',
+returnHome: '🏛️ Retourner au village', victory: '🏆 Victoire !', retreatTitle: '🛡️ Retraite',
+tuto: [
+'Ouvre 🔨 Bâtir et pose ton Palais pour fonder ton empire.',
+'Construis un Camp de bûcherons ou une Ferme.',
+'Construis ta Caserne, clique dessus puis forme un Guerrier.',
+'Clique sur ⚔️ Attaquer et lance ton premier raid !'
+],
+buildings: {
+palais: 'Palais', bucherons: 'Bûcherons', ferme: 'Ferme', mine_or: "Mine d'or",
+caserne: 'Caserne', campement: 'Campement', universite: 'Université',
+entrepot: 'Entrepôt', tour: 'Tour de guet', palissade: 'Palissade', arbre: 'Arbre'
+},
+troops: {
+guerrier: ['Guerrier', 'Corps à corps à la massue'],
+frondeur: ['Archer', 'Tir à distance'],
+pilleur: ['Pilleur', 'Rapide, x2 sur ressources'],
+lancier: ['Lancier', 'Garde lourd très résistant'],
+chevalier: ['Chevalier', 'Cavalier rapide et puissant']
+},
+trainTitle: '⚔️ Caserne — Former des troupes', armyCur: 'Armée',
+resTitle: '📜 Université — Améliorer tes troupes', resSub: 'Plafond : Niveau Université × 2',
+atkTitle: '⚔️ Combat', atkSub: 'Mode Hors-ligne ou Multijoueur',
+setTitle: '⚙️ Paramètres', setSub: 'Compte, Langue & Gestion du village', langSec: '🌍 Langue du jeu',
+centerBtn: '🗺️ Recentrer village', resetBtn: '🗑️ Réinitialiser la partie',
+resetConfirm: 'Appuie encore une fois pour effacer définitivement ta sauvegarde.'
+},
+en: {
+label: '🇬🇧 English', title: 'Empire of Ages', year: 'YEAR',
+ages: ['Antiquity', 'Imperial Age', 'Late Antiquity', 'Age of Kingdoms', 'Early Middle Ages'],
+build: 'Build', attack: 'Attack', buildSheet: 'Construct a building',
+train: 'Train', research: 'Research', retreat: 'Retreat',
+returnHome: '🏛️ Return to village', victory: '🏆 Victory!', retreatTitle: '🛡️ Retreat',
+tuto: [
+'Open 🔨 Build and place your Palace to found your empire.',
+'Build a Woodcutter Camp or a Farm to produce resources.',
+'Build your Barracks, tap it and train a Warrior.',
+'Tap ⚔️ Attack and launch your first raid!'
+],
+buildings: {
+palais: 'Palace', bucherons: 'Woodcutters', ferme: 'Farm', mine_or: 'Gold Mine',
+caserne: 'Barracks', campement: 'Army Camp', universite: 'University',
+entrepot: 'Warehouse', tour: 'Watchtower', palissade: 'Palisade', arbre: 'Tree'
+},
+troops: {
+guerrier: ['Warrior', 'Melee club fighter'],
+frondeur: ['Archer', 'Ranged bowman'],
+pilleur: ['Raider', 'Fast, x2 loot damage'],
+lancier: ['Spearman', 'Heavy armored guard'],
+chevalier: ['Knight', 'Fast heavy cavalry']
+},
+trainTitle: '⚔️ Barracks — Train Troops', armyCur: 'Army',
+resTitle: '📜 University — Upgrade Troops', resSub: 'Max level: University Level × 2',
+atkTitle: '⚔️ Combat', atkSub: 'Offline or Multiplayer mode',
+setTitle: '⚙️ Settings', setSub: 'Account, Language & Village Management', langSec: '🌍 Game Language',
+centerBtn: '🗺️ Center village', resetBtn: '🗑️ Reset save data',
+resetConfirm: 'Tap again to permanently erase your save.'
+},
+es: {
+label: '🇪🇸 Español', title: 'Imperio de los Siglos', year: 'AÑO',
+ages: ['Antigüedad', 'Edad Imperial', 'Antigüedad Tardía', 'Edad de los Reinos', 'Alta Edad Media'],
+build: 'Construir', attack: 'Atacar', buildSheet: 'Construir un edificio',
+train: 'Entrenar', research: 'Investigar', retreat: 'Retirada',
+returnHome: '🏛️ Volver a la aldea', victory: '🏆 ¡Victoria!', retreatTitle: '🛡️ Retirada',
+tuto: [
+'Abre 🔨 Construir y coloca tu Palacio.',
+'Construye un Campamento leñador o una Granja.',
+'Construye el Cuartel, tócalo y entrena un Guerrero.',
+'¡Pulsa ⚔️ Atacar y lanza tu primer saqueo!'
+],
+buildings: {
+palais: 'Palacio', bucherons: 'Leñadores', ferme: 'Granja', mine_or: 'Mina de oro',
+caserne: 'Cuartel', campement: 'Campamento', universite: 'Universidad',
+entrepot: 'Almacén', tour: 'Torre vigía', palissade: 'Empalizada', arbre: 'Árbol'
+},
+troops: {
+guerrier: ['Guerrero', 'Cuerpo a cuerpo con maza'],
+frondeur: ['Arquero', 'Ataque a distancia'],
+pilleur: ['Saqueador', 'Rápido, x2 en recursos'],
+lancier: ['Lancero', 'Guardia pesado resistente'],
+chevalier: ['Caballero', 'Caballería rápida y fuerte']
+},
+trainTitle: '⚔️ Cuartel — Entrenar tropas', armyCur: 'Ejército',
+resTitle: '📜 Universidad — Mejorar tropas', resSub: 'Máximo: Nivel Universidad × 2',
+atkTitle: '⚔️ Combate', atkSub: 'Modo sin conexión o multijugador',
+setTitle: '⚙️ Ajustes', setSub: 'Cuenta, Idioma y gestión', langSec: '🌍 Idioma del juego',
+centerBtn: '🗺️ Centrar aldea', resetBtn: '🗑️ Reiniciar partida',
+resetConfirm: 'Pulsa otra vez para borrar tu partida.'
+},
+it: {
+label: '🇮🇹 Italiano', title: 'Impero dei Secoli', year: 'ANNO',
+ages: ['Antichità', 'Età Imperiale', 'Tarda Antichità', 'Età dei Regni', 'Alto Medioevo'],
+build: 'Costruisci', attack: 'Attacca', buildSheet: 'Costruisci un edificio',
+train: 'Addestra', research: 'Ricerca', retreat: 'Ritirata',
+returnHome: '🏛️ Torna al villaggio', victory: '🏆 Vittoria!', retreatTitle: '🛡️ Ritirata',
+tuto: [
+'Apri 🔨 Costruisci e posiziona il tuo Palazzo.',
+'Costruisci un Campo boscaioli o una Fattoria.',
+'Costruisci la Caserma, toccala e addestra un Guerriero.',
+'Tocca ⚔️ Attacca e lancia il tuo primo raid!'
+],
+buildings: {
+palais: 'Palazzo', bucherons: 'Boscaioli', ferme: 'Fattoria', mine_or: "Miniera d'oro",
+caserne: 'Caserma', campement: 'Accampamento', universite: 'Università',
+entrepot: 'Magazzino', tour: 'Torre di guardia', palissade: 'Palizzata', arbre: 'Albero'
+},
+troops: {
+guerrier: ['Guerriero', 'Mischia con clava'],
+frondeur: ['Arciere', 'Attacco a distanza'],
+pilleur: ['Predone', 'Veloce, x2 sulle risorse'],
+lancier: ['Lanciere', 'Guardia pesante resistente'],
+chevalier: ['Cavaliere', 'Cavalleria veloce e potente']
+},
+trainTitle: '⚔️ Caserma — Addestra truppe', armyCur: 'Esercito',
+resTitle: '📜 Università — Potenzia truppe', resSub: 'Massimo: Livello Università × 2',
+atkTitle: '⚔️ Combattimento', atkSub: 'Modalità offline o multigiocatore',
+setTitle: '⚙️ Impostazioni', setSub: 'Account, Lingua e gestione', langSec: '🌍 Lingua del gioco',
+centerBtn: '🗺️ Centra villaggio', resetBtn: '🗑️ Azzera partita',
+resetConfirm: 'Tocca di nuovo per cancellare i dati.'
+},
+de: {
+label: '🇩🇪 Deutsch', title: 'Imperium der Zeitalter', year: 'JAHR',
+ages: ['Antike', 'Kaiserzeit', 'Spätantike', 'Zeitalter der Königreiche', 'Frühmittelalter'],
+build: 'Bauen', attack: 'Angriff', buildSheet: 'Gebäude errichten',
+train: 'Ausbilden', research: 'Forschung', retreat: 'Rückzug',
+returnHome: '🏛️ Zurück zum Dorf', victory: '🏆 Sieg!', retreatTitle: '🛡️ Rückzug',
+tuto: [
+'Öffne 🔨 Bauen und platziere deinen Palast.',
+'Baue ein Holzfällerlager oder einen Bauernhof.',
+'Baue eine Kaserne, tippe darauf und bilde einen Krieger aus.',
+'Tippe auf ⚔️ Angriff und starte deinen ersten Raubzug!'
+],
+buildings: {
+palais: 'Palast', bucherons: 'Holzfäller', ferme: 'Bauernhof', mine_or: 'Goldmine',
+caserne: 'Kaserne', campement: 'Heerlager', universite: 'Universität',
+entrepot: 'Lagerhaus', tour: 'Wachturm', palissade: 'Palisade', arbre: 'Baum'
+},
+troops: {
+guerrier: ['Krieger', 'Nahkämpfer mit Keule'],
+frondeur: ['Bogenschütze', 'Fernkämpfer'],
+pilleur: ['Plünderer', 'Schnell, x2 auf Ressourcen'],
+lancier: ['Speerträger', 'Schwere gepanzerte Wache'],
+chevalier: ['Ritter', 'Schnelle schwere Kavallerie']
+},
+trainTitle: '⚔️ Kaserne — Truppen ausbilden', armyCur: 'Armee',
+resTitle: '📜 Universität — Truppen verbessern', resSub: 'Maximal: Universitätsstufe × 2',
+atkTitle: '⚔️ Kampf', atkSub: 'Offline- oder Mehrspieler-Modus',
+setTitle: '⚙️ Einstellungen', setSub: 'Konto, Sprache & Verwaltung', langSec: '🌍 Spielsprache',
+centerBtn: '🗺️ Dorf zentrieren', resetBtn: '🗑️ Spielstand löschen',
+resetConfirm: 'Erneut tippen zum endgültigen Löschen.'
+},
+pt: {
+label: '🇵🇹 Português', title: 'Império dos Séculos', year: 'ANO',
+ages: ['Antiguidade', 'Era Imperial', 'Antiguidade Tardia', 'Era dos Reinos', 'Alta Idade Média'],
+build: 'Construir', attack: 'Atacar', buildSheet: 'Construir um edifício',
+train: 'Treinar', research: 'Pesquisa', retreat: 'Recuar',
+returnHome: '🏛️ Voltar à aldeia', victory: '🏆 Vitória!', retreatTitle: '🛡️ Recuo',
+tuto: [
+'Abre 🔨 Construir e coloca o teu Palácio.',
+'Constrói um Acampamento de lenhadores ou Quinta.',
+'Constrói o Quartel, toca nele e treina um Guerreiro.',
+'Toca em ⚔️ Atacar e inicia o teu primeiro ataque!'
+],
+buildings: {
+palais: 'Palácio', bucherons: 'Lenhadores', ferme: 'Quinta', mine_or: 'Mina de ouro',
+caserne: 'Quartel', campement: 'Acampamento', universite: 'Universidade',
+entrepot: 'Armazém', tour: 'Torre de vigia', palissade: 'Paliçada', arbre: 'Árvore'
+},
+troops: {
+guerrier: ['Guerreiro', 'Corpo a corpo com clava'],
+frondeur: ['Arqueiro', 'Ataque à distância'],
+pilleur: ['Saqueador', 'Rápido, x2 em recursos'],
+lancier: ['Lanceiro', 'Guarda pesado resistente'],
+chevalier: ['Cavaleiro', 'Cavalaria rápida e forte']
+},
+trainTitle: '⚔️ Quartel — Treinar tropas', armyCur: 'Exército',
+resTitle: '📜 Universidade — Melhorar tropas', resSub: 'Máximo: Nível Universidade × 2',
+atkTitle: '⚔️ Combate', atkSub: 'Modo offline ou multijugador',
+setTitle: '⚙️ Definições', setSub: 'Conta, Idioma e gestão', langSec: '🌍 Idioma do jogo',
+centerBtn: '🗺️ Centrar aldeia', resetBtn: '🗑️ Reiniciar jogo',
+resetConfirm: 'Toca novamente para apagar o progresso.'
+}
 };
 
-/* ==================== PRÉCHARGEMENT & SPLASH SCREEN ==================== */
+function t() { return I18N[state.lang] || I18N.fr; }
+function bName(key) { return t().buildings[key] || CATALOG[key]?.name || key; }
+
+function getAgeForPalais(pLvl) {
+const idx = Math.max(0, Math.min(4, (pLvl || 1) - 1));
+return { year: idx * 100, name: t().ages[idx] };
+}
+
+const CATALOG = {
+palais: {
+name: 'Palais', fp: 3, buildable: true, maxCount: 1, buildTime: 300,
+asset: './assets/palais_nv1.png', maxPx: 420, scale: 1.0, offsetY: 0.0, shadowRx: 52, shadowRy: 26,
+costWood: 200, costFood: 150, costGold: 50,
+prodWood: 6, prodFood: 6, prodGold: 4, capBonus: 400, hp: 600
+},
+bucherons: {
+name: 'Bûcherons', fp: 2, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/bucherons_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 36, shadowRy: 18,
+costWood: 100, costFood: 80, costGold: 0,
+prodWood: 18, prodFood: 0, prodGold: 0, capBonus: 0, hp: 280
+},
+ferme: {
+name: 'Ferme', fp: 2, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/ferme_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 36, shadowRy: 18,
+costWood: 90, costFood: 80, costGold: 0,
+prodWood: 0, prodFood: 18, prodGold: 0, capBonus: 0, hp: 280
+},
+mine_or: {
+name: "Mine d'or", fp: 2, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/mine_or_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 36, shadowRy: 18,
+costWood: 110, costFood: 80, costGold: 0,
+prodWood: 0, prodFood: 0, prodGold: 10, capBonus: 0, hp: 300
+},
+caserne: {
+name: 'Caserne', fp: 2, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/caserne_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 38, shadowRy: 19,
+costWood: 120, costFood: 90, costGold: 30,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 0, hp: 320
+},
+campement: {
+name: 'Campement', fp: 3, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/campement_nv1.png', maxPx: 380, scale: 1.0, offsetY: 0.0, shadowRx: 48, shadowRy: 24,
+costWood: 140, costFood: 100, costGold: 30,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 0, hp: 300
+},
+universite: {
+name: 'Université', fp: 3, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/universite_nv1.png', maxPx: 380, scale: 1.0, offsetY: 0.0, shadowRx: 48, shadowRy: 24,
+costWood: 160, costFood: 120, costGold: 50,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 0, hp: 340
+},
+entrepot: {
+name: 'Entrepôt', fp: 2, buildable: true, maxCount: 1, buildTime: 60,
+asset: './assets/entrepot_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 36, shadowRy: 18,
+costWood: 150, costFood: 110, costGold: 30,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 600, hp: 360
+},
+tour: {
+name: 'Tour de guet', fp: 2, buildable: true, maxCount: 2, buildTime: 60,
+asset: './assets/tour_nv1.png', maxPx: 340, scale: 1.0, offsetY: 0.0, shadowRx: 32, shadowRy: 16,
+costWood: 140, costFood: 80, costGold: 40,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 0, hp: 340,
+isDefense: true, range: 6.5, dmg: 18, fireRate: 1.0
+},
+palissade: {
+name: 'Palissade', fp: 1, buildable: true, maxCount: 50, buildTime: 0,
+asset: './assets/palissade_nv1.png', maxPx: 220, scale: 1.0, offsetY: 0.0, shadowRx: 16, shadowRy: 8,
+costWood: 15, costFood: 0, costGold: 0,
+prodWood: 0, prodFood: 0, prodGold: 0, capBonus: 0, hp: 220
+},
+arbre: {
+name: 'Arbre', fp: 1, buildable: false,
+asset: './assets/arbre.png', maxPx: 280, scale: 0.95, offsetY: 0.0, shadowRx: 18, shadowRy: 9
+}
+};
+
+const TROOPS = {
+guerrier: { emoji: '🪓', unlockPalais: 1, costFood: 15, costGold: 0, hp: 130, dmg: 16, range: 1.0, speed: 2.1, color: '#d97724' },
+frondeur: { emoji: '🏹', unlockPalais: 2, costFood: 20, costGold: 5, hp: 75, dmg: 21, range: 3.9, speed: 2.3, color: '#2980b9' },
+pilleur: { emoji: '🏃', unlockPalais: 3, costFood: 25, costGold: 5, hp: 90, dmg: 22, range: 1.0, speed: 3.3, color: '#d4ac0d' },
+lancier: { emoji: '🛡️', unlockPalais: 4, costFood: 35, costGold: 12, hp: 240, dmg: 24, range: 1.1, speed: 1.8, color: '#16a085' },
+chevalier: { emoji: '🐎', unlockPalais: 5, costFood: 50, costGold: 25, hp: 210, dmg: 38, range: 1.1, speed: 3.4, color: '#8e44ad' }
+};
+
+const AI_VILLAGES = [
+{
+id: 'camp_pillards', name: 'Campement de pillards', diff: '★☆☆☆',
+loot: { wood: 140, food: 120, gold: 60 }, renown: 15,
+buildings: [{ type: 'palais', gx: 18, gy: 18 }, { type: 'ferme', gx: 15, gy: 18 }, { type: 'bucherons', gx: 22, gy: 18 }]
+},
+{
+id: 'hameau_clairiere', name: 'Hameau de la clairière', diff: '★★☆☆',
+loot: { wood: 240, food: 210, gold: 110 }, renown: 30,
+buildings: [{ type: 'palais', gx: 18, gy: 18 }, { type: 'tour', gx: 16, gy: 16 }, { type: 'entrepot', gx: 21, gy: 18 }, { type: 'ferme', gx: 18, gy: 22 }]
+},
+{
+id: 'fortin_bois', name: 'Fortin en bois', diff: '★★★☆',
+loot: { wood: 380, food: 340, gold: 190 }, renown: 55,
+buildings: [{ type: 'palais', gx: 18, gy: 18 }, { type: 'tour', gx: 15, gy: 17 }, { type: 'tour', gx: 22, gy: 19 }, { type: 'entrepot', gx: 18, gy: 15 }, { type: 'caserne', gx: 18, gy: 22 }]
+},
+{
+id: 'bastion_chef', name: 'Bastion du chef', diff: '★★★★',
+loot: { wood: 550, food: 500, gold: 320 }, renown: 90,
+buildings: [{ type: 'palais', gx: 18, gy: 18 }, { type: 'tour', gx: 15, gy: 15 }, { type: 'tour', gx: 22, gy: 15 }, { type: 'tour', gx: 18, gy: 22 }, { type: 'entrepot', gx: 15, gy: 20 }, { type: 'campement', gx: 22, gy: 20 }]
+}
+];
+
+const appRoot = document.getElementById('app-root');
+let isRotated = false;
+let viewW = 1280, viewH = 720, dpr = 1;
+
+function updateLayout() {
+const w = window.innerWidth || 1280;
+const h = window.innerHeight || 720;
+isRotated = h > w;
+appRoot.classList.toggle('rotated', isRotated);
+viewW = isRotated ? h : w;
+viewH = isRotated ? w : h;
+dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+canvas.width = Math.round(viewW * dpr);
+canvas.height = Math.round(viewH * dpr);
+ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function getLocalPoint(e) {
+if (!isRotated) return { x: e.clientX, y: e.clientY };
+return { x: e.clientY, y: window.innerWidth - e.clientX };
+}
+
+function buildGrassTurfCanvas() {
+const w = GRID_SIZE * TILE_W;
+const h = GRID_SIZE * TILE_H;
+const off = document.createElement('canvas');
+off.width = w;
+off.height = h;
+const c = off.getContext('2d');
+
+const grad = c.createRadialGradient(w * 0.5, h * 0.48, 80, w * 0.5, h * 0.5, w * 0.56);
+grad.addColorStop(0, '#86b54c');
+grad.addColorStop(0.58, '#74a23e');
+grad.addColorStop(1, '#5d8830');
+c.fillStyle = grad;
+c.fillRect(0, 0, w, h);
+
+let seed = 4219;
+const rand = () => {
+seed = (seed * 1664525 + 1013904223) >>> 0;
+return seed / 4294967296;
+};
+
+for (let i = 0; i < 650; i++) {
+const gx = 1 + rand() * (GRID_SIZE - 2);
+const gy = 1 + rand() * (GRID_SIZE - 2);
+const px = (gx - gy) * (TILE_W / 2) + w / 2;
+const py = (gx + gy) * (TILE_H / 2);
+const rx = 5 + rand() * 8;
+const ry = rx * 0.5;
+c.fillStyle = rand() > 0.5 ? 'rgba(164, 206, 92, 0.11)' : 'rgba(58, 90, 28, 0.11)';
+c.beginPath();
+c.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+c.fill();
+}
+
+for (let i = 0; i < 3600; i++) {
+const gx = 1 + rand() * (GRID_SIZE - 2);
+const gy = 1 + rand() * (GRID_SIZE - 2);
+const px = (gx - gy) * (TILE_W / 2) + w / 2;
+const py = (gx + gy) * (TILE_H / 2);
+c.strokeStyle = rand() > 0.45 ? 'rgba(182, 220, 108, 0.32)' : 'rgba(50, 78, 24, 0.26)';
+c.lineWidth = 1;
+c.beginPath();
+c.moveTo(px, py);
+c.lineTo(px - 1.2, py - 3.8);
+c.moveTo(px + 2, py + 0.5);
+c.lineTo(px + 3, py - 3.4);
+c.stroke();
+}
+
+const clipped = document.createElement('canvas');
+clipped.width = w;
+clipped.height = h;
+const cc = clipped.getContext('2d');
+cc.beginPath();
+cc.moveTo(w / 2, 0);
+cc.lineTo(w, h / 2);
+cc.lineTo(w / 2, h);
+cc.lineTo(0, h / 2);
+cc.closePath();
+cc.clip();
+cc.drawImage(off, 0, 0);
+return clipped;
+}
+
+function buildIsoMapFromImage(img) {
+const w = GRID_SIZE * TILE_W;
+const h = GRID_SIZE * TILE_H;
+const tileSize = 360;
+const tile = document.createElement('canvas');
+tile.width = tileSize;
+tile.height = tileSize;
+tile.getContext('2d').drawImage(img, 0, 0, tileSize, tileSize);
+
+const clipped = document.createElement('canvas');
+clipped.width = w;
+clipped.height = h;
+const cc = clipped.getContext('2d');
+cc.beginPath();
+cc.moveTo(w / 2, 0);
+cc.lineTo(w, h / 2);
+cc.lineTo(w / 2, h);
+cc.lineTo(0, h / 2);
+cc.closePath();
+cc.clip();
+cc.fillStyle = cc.createPattern(tile, 'repeat');
+cc.fillRect(0, 0, w, h);
+return clipped;
+}
+
+function removeWhiteBg(img, maxPx) {
+const ratio = img.naturalHeight / img.naturalWidth;
+const w = maxPx && img.naturalWidth > maxPx ? maxPx : img.naturalWidth;
+const h = Math.round(w * ratio);
+const off = document.createElement('canvas');
+off.width = w;
+off.height = h;
+const c = off.getContext('2d');
+c.drawImage(img, 0, 0, w, h);
+
+const imgData = c.getImageData(0, 0, w, h);
+const d = imgData.data;
+const visited = new Uint8Array(w * h);
+const stack = [];
+const isBg = (idx) => d[idx] > 232 && d[idx + 1] > 232 && d[idx + 2] > 232;
+
+for (let x = 0; x < w; x++) { stack.push(x, (h - 1) * w + x); }
+for (let y = 0; y < h; y++) { stack.push(y * w, y * w + (w - 1)); }
+
+while (stack.length > 0) {
+const p = stack.pop();
+if (visited[p]) continue;
+visited[p] = 1;
+const idx = p * 4;
+if (!isBg(idx)) continue;
+d[idx + 3] = 0;
+const x = p % w;
+const y = (p / w) | 0;
+if (x > 0) stack.push(p - 1);
+if (x < w - 1) stack.push(p + 1);
+if (y > 0) stack.push(p - w);
+if (y < h - 1) stack.push(p + w);
+}
+c.putImageData(imgData, 0, 0);
+return off;
+}
+
 const splashEl = document.getElementById('splash');
 const splashBgEl = document.getElementById('splash-bg');
 const splashFillEl = document.getElementById('splash-fill');
 const splashStatusEl = document.getElementById('splash-status');
 
-// Charge chargement.png ou chargement.jpg automatiquement
-function loadSplashBackground() {
-  const tryImg = new Image();
-  tryImg.onload = () => { splashBgEl.style.backgroundImage = `url('${tryImg.src}')`; };
-  tryImg.onerror = () => {
-    const fallback = new Image();
-    fallback.onload = () => { splashBgEl.style.backgroundImage = `url('${fallback.src}')`; };
-    fallback.src = './assets/chargement.jpg';
-  };
-  tryImg.src = './assets/chargement.png';
-}
-loadSplashBackground();
+(function loadSplashBg() {
+const img = new Image();
+img.onload = () => { splashBgEl.style.backgroundImage = `url('${img.src}')`; };
+img.onerror = () => {
+const fb = new Image();
+fb.onload = () => { splashBgEl.style.backgroundImage = `url('${fb.src}')`; };
+fb.src = './assets/chargement.jpg';
+};
+img.src = './assets/chargement.png';
+})();
 
-const SPRITES = {};
-const assetEntries = [
-  ...Object.entries(CATALOG).map(([k, d]) => ({ key: k, src: d.asset, maxPx: d.maxPx })),
-  { key: 'sol', src: './assets/sol_an0.png', maxPx: 1200 }
-];
+let solVersion = 0;
+const SPRITES = { sol: buildGrassTurfCanvas() };
+
+(function loadSolAsset() {
+const candidates = ['./assets/sol.png', './assets/sol.jpg', './assets/sol.jpeg', './assets/sol.webp'];
+let idx = 0;
+function tryNext() {
+if (idx >= candidates.length) return;
+const img = new Image();
+img.onload = () => {
+SPRITES.sol = buildIsoMapFromImage(img);
+solVersion++;
+};
+img.onerror = () => {
+idx++;
+tryNext();
+};
+img.src = candidates[idx];
+}
+tryNext();
+})();
+
+const assetEntries = Object.entries(CATALOG).map(([k, d]) => ({ key: k, src: d.asset, maxPx: d.maxPx }));
 let loadedCount = 0;
 const splashStart = Date.now();
-const MIN_SPLASH_MS = 1400;
 
 function updateSplashProgress() {
-  const realPct = Math.round((loadedCount / assetEntries.length) * 100);
-  splashFillEl.style.width = `${realPct}%`;
-  splashStatusEl.textContent = realPct < 100
-    ? `Chargement du royaume… ${realPct}%`
-    : `Ouverture des portes…`;
-
-  if (loadedCount >= assetEntries.length) {
-    const remaining = Math.max(0, MIN_SPLASH_MS - (Date.now() - splashStart));
-    setTimeout(() => {
-      splashFillEl.style.width = '100%';
-      splashEl.classList.add('hidden');
-    }, remaining);
-  }
+const pct = Math.round((loadedCount / assetEntries.length) * 100);
+splashFillEl.style.width = `${pct}%`;
+splashStatusEl.textContent = `${pct}%`;
+if (loadedCount >= assetEntries.length) {
+const wait = Math.max(0, 950 - (Date.now() - splashStart));
+setTimeout(() => {
+splashEl.classList.add('hidden');
+if (!state.account) openAuthModal('login');
+}, wait);
+}
 }
 
 assetEntries.forEach(({ key, src, maxPx }) => {
-  const img = new Image();
-  img.onload = () => {
-    if (maxPx && img.naturalWidth > maxPx) {
-      const ratio = img.naturalHeight / img.naturalWidth;
-      const off = document.createElement('canvas');
-      off.width = maxPx;
-      off.height = Math.round(maxPx * ratio);
-      off.getContext('2d').drawImage(img, 0, 0, off.width, off.height);
-      SPRITES[key] = off;
-    } else {
-      SPRITES[key] = img;
-    }
-    loadedCount++;
-    updateSplashProgress();
-  };
-  img.onerror = () => {
-    SPRITES[key] = null;
-    loadedCount++;
-    updateSplashProgress();
-  };
-  img.src = src;
+const img = new Image();
+img.onload = () => {
+try { SPRITES[key] = removeWhiteBg(img, maxPx); }
+catch (e) { SPRITES[key] = img; }
+loadedCount++;
+updateSplashProgress();
+};
+img.onerror = () => {
+SPRITES[key] = null;
+loadedCount++;
+updateSplashProgress();
+};
+img.src = src;
 });
 
-/* ==================== ÉTAT & SAUVEGARDE ==================== */
-function randomTreeDelay() {
-  return TREE_MIN_MS + Math.random() * (TREE_MAX_MS - TREE_MIN_MS);
-}
+function randomTreeDelay() { return TREE_MIN_MS + Math.random() * (TREE_MAX_MS - TREE_MIN_MS); }
 
 function generateInitialTrees() {
-  const list = [];
-  for (let i = 0; i < 36; i++) {
-    const gx = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
-    const gy = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
-    if (gx >= 24 && gx <= 36 && gy >= 24 && gy <= 36) continue;
-    if (!list.some(t => t.gx === gx && t.gy === gy)) list.push({ gx, gy });
-  }
-  return list;
+const clusters = [
+[5, 6], [6, 7], [5, 8],
+[32, 6], [33, 7], [31, 7],
+[6, 31], [7, 32], [6, 33],
+[32, 31], [33, 32], [31, 33],
+[13, 8], [14, 9],
+[25, 30], [26, 31]
+];
+return clusters.map(([gx, gy], idx) => ({
+id: `tree_${idx + 1}`, gx, gy, scaleVar: 0.9 + ((idx * 7) % 5) * 0.06
+}));
 }
 
-const BORDER_TREES = [];
-for (let i = -1; i <= GRID_SIZE; i += 3) {
-  BORDER_TREES.push({ gx: i, gy: -1 });
-  BORDER_TREES.push({ gx: i, gy: GRID_SIZE });
-  BORDER_TREES.push({ gx: -1, gy: i });
-  BORDER_TREES.push({ gx: GRID_SIZE, gy: i });
+const CLIFF_ROCKS = [];
+for (let step = 3; step <= GRID_SIZE - 3; step += 4) {
+CLIFF_ROCKS.push({ gx: step, gy: 0, edge: 'N', seed: step * 13 });
+CLIFF_ROCKS.push({ gx: GRID_SIZE, gy: step, edge: 'E', seed: step * 19 });
+CLIFF_ROCKS.push({ gx: step, gy: GRID_SIZE, edge: 'S', seed: step * 23 });
+CLIFF_ROCKS.push({ gx: 0, gy: step, edge: 'W', seed: step * 29 });
 }
 
-function loadSave() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (raw && Array.isArray(raw.buildings) && Array.isArray(raw.trees)) return raw;
-  } catch (e) {}
-  return {
-    wood: 260,
-    food: 220,
-    gold: 100,
-    buildings: [],
-    trees: generateInitialTrees(),
-    nextTreeSpawn: Date.now() + randomTreeDelay(),
-    lastTick: Date.now()
-  };
+function defaultAccountData() {
+return {
+lang: 'fr', wood: 550, food: 450, gold: 150, renown: 0,
+army: { guerrier: 0, frondeur: 0, pilleur: 0, lancier: 0, chevalier: 0 },
+troopLevels: { guerrier: 1, frondeur: 1, pilleur: 1, lancier: 1, chevalier: 1 },
+tutoStep: 0, buildings: [], trees: generateInitialTrees(),
+nextTreeSpawn: Date.now() + randomTreeDelay(), lastTick: Date.now()
+};
 }
 
-const saved = loadSave();
+function loadAccountData(username) {
+const def = defaultAccountData();
+if (!username) return { data: def, hadSave: false };
+try {
+const raw = JSON.parse(localStorage.getItem(accountSaveKey(username)));
+if (raw && Array.isArray(raw.buildings) && Array.isArray(raw.trees)) {
+return { data: raw, hadSave: true };
+}
+} catch (e) {}
+return { data: def, hadSave: false };
+}
+
+const initialAcct = localStorage.getItem(SESSION_KEY) || null;
+const initLoaded = loadAccountData(initialAcct);
 
 const state = {
-  wood: saved.wood ?? 260,
-  food: saved.food ?? 220,
-  gold: saved.gold ?? 100,
-  buildings: saved.buildings,
-  trees: saved.trees,
-  nextTreeSpawn: saved.nextTreeSpawn,
-  selectedId: null,
-  draft: null,
-  camX: 0,
-  camY: 0,
-  velX: 0,
-  velY: 0,
-  zoom: 0.72
+account: initialAcct,
+mode: 'village',
+lang: initLoaded.data.lang || 'fr',
+wood: initLoaded.data.wood ?? 550,
+food: initLoaded.data.food ?? 450,
+gold: initLoaded.data.gold ?? 150,
+renown: initLoaded.data.renown ?? 0,
+army: Object.assign({ guerrier: 0, frondeur: 0, pilleur: 0, lancier: 0, chevalier: 0 }, initLoaded.data.army),
+troopLevels: Object.assign({ guerrier: 1, frondeur: 1, pilleur: 1, lancier: 1, chevalier: 1 }, initLoaded.data.troopLevels),
+tutoStep: initLoaded.data.tutoStep ?? 0,
+buildings: initLoaded.data.buildings,
+trees: initLoaded.data.trees,
+nextTreeSpawn: initLoaded.data.nextTreeSpawn || (Date.now() + randomTreeDelay()),
+selectedId: null, selectedTreeId: null, draft: null,
+camX: 0, camY: 0, velX: 0, velY: 0, zoom: 0.85, isFullMapView: false
 };
 
-function getPalaisLevel() {
-  const now = Date.now();
-  const p = state.buildings.find(b => b.type === 'palais' && (!b.buildEnd || b.buildEnd <= now));
-  return p ? p.level : 0;
-}
-
-function getEraInfo(palaisLvl) {
-  if (palaisLvl >= 3) return { year: 100, era: 'Âge de la Pierre' };
-  if (palaisLvl === 2) return { year: 50, era: 'Clans & Palissades' };
-  return { year: 0, era: 'Bois & Chaume' };
-}
-
-function getStats() {
-  const now = Date.now();
-  let prodWood = BASE_PROD_WOOD, prodFood = BASE_PROD_FOOD, prodGold = BASE_PROD_GOLD;
-  let cap = BASE_CAP;
-  for (const b of state.buildings) {
-    if (b.buildEnd && b.buildEnd > now) continue;
-    const d = CATALOG[b.type];
-    const mult = 1 + (b.level - 1) * 0.45;
-    prodWood += (d.prodWood || 0) * mult;
-    prodFood += (d.prodFood || 0) * mult;
-    prodGold += (d.prodGold || 0) * mult;
-    cap += Math.round((d.capBonus || 0) * mult);
-  }
-  const pLvl = getPalaisLevel();
-  const eraInfo = getEraInfo(pLvl);
-  return { prodWood, prodFood, prodGold, cap, year: eraInfo.year, era: eraInfo.era };
-}
-
-function applyOfflineProgress() {
-  const now = Date.now();
-  for (const b of state.buildings) {
-    if (b.buildEnd && now >= b.buildEnd) b.buildEnd = null;
-  }
-  if (saved.lastTick) {
-    const elapsedMin = Math.max(0, (now - saved.lastTick) / 60000);
-    if (elapsedMin > 0.05) {
-      const s = getStats();
-      state.wood = Math.min(s.cap, state.wood + s.prodWood * elapsedMin);
-      state.food = Math.min(s.cap, state.food + s.prodFood * elapsedMin);
-      state.gold = Math.min(s.cap, state.gold + s.prodGold * elapsedMin);
-    }
-  }
-}
-
-let renderList = [];
-let needsSort = true;
-
-function rebuildRenderList() {
-  renderList = [];
-  for (let i = 0; i < BORDER_TREES.length; i++) {
-    const t = BORDER_TREES[i];
-    renderList.push({ kind: 0, depth: t.gx + t.gy + 0.5, ref: t });
-  }
-  for (let i = 0; i < state.trees.length; i++) {
-    const t = state.trees[i];
-    renderList.push({ kind: 1, depth: t.gx + t.gy + 0.5, ref: t });
-  }
-  for (let i = 0; i < state.buildings.length; i++) {
-    const b = state.buildings[i];
-    renderList.push({ kind: 2, depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, ref: b });
-  }
-  renderList.sort((a, b) => a.depth - b.depth);
-  needsSort = false;
-}
-
 function saveGame() {
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      wood: state.wood,
-      food: state.food,
-      gold: state.gold,
-      buildings: state.buildings,
-      trees: state.trees,
-      nextTreeSpawn: state.nextTreeSpawn,
-      lastTick: Date.now()
-    }));
-  } catch (e) {}
+if (!state.account) return;
+try {
+localStorage.setItem(SESSION_KEY, state.account);
+localStorage.setItem(accountSaveKey(state.account), JSON.stringify({
+lang: state.lang, wood: state.wood, food: state.food, gold: state.gold,
+renown: state.renown, army: state.army, troopLevels: state.troopLevels,
+tutoStep: state.tutoStep, buildings: state.buildings, trees: state.trees,
+nextTreeSpawn: state.nextTreeSpawn, lastTick: Date.now()
+}));
+} catch (e) {}
 }
+
+function applyOfflineForLoaded(loaded) {
+const now = Date.now();
+for (const b of state.buildings) { if (b.buildEnd && now >= b.buildEnd) b.buildEnd = null; }
+if (loaded.hadSave && loaded.data.lastTick) {
+const mins = Math.max(0, (now - loaded.data.lastTick) / 60000);
+if (mins > 0.05) {
+const s = getStats();
+state.wood = Math.min(s.cap, state.wood + s.prodWood * mins);
+state.food = Math.min(s.cap, state.food + s.prodFood * mins);
+state.gold = Math.min(s.cap, state.gold + s.prodGold * mins);
+}
+}
+}
+
+function activateLoadedAccount(displayName) {
+state.account = displayName;
+localStorage.setItem(SESSION_KEY, displayName);
+const loaded = loadAccountData(displayName);
+const d = loaded.data;
+state.lang = d.lang || 'fr';
+state.wood = d.wood ?? 550;
+state.food = d.food ?? 450;
+state.gold = d.gold ?? 150;
+state.renown = d.renown ?? 0;
+state.army = Object.assign({ guerrier: 0, frondeur: 0, pilleur: 0, lancier: 0, chevalier: 0 }, d.army);
+state.troopLevels = Object.assign({ guerrier: 1, frondeur: 1, pilleur: 1, lancier: 1, chevalier: 1 }, d.troopLevels);
+state.tutoStep = d.tutoStep ?? 0;
+state.buildings = d.buildings;
+state.trees = d.trees;
+state.nextTreeSpawn = d.nextTreeSpawn || (Date.now() + randomTreeDelay());
+state.selectedId = null;
+state.selectedTreeId = null;
+state.draft = null;
+needsSort = true;
+applyOfflineForLoaded(loaded);
+saveGame();
+applyLanguage();
+refreshBuildCarousel();
+centerOnVillage();
+document.getElementById('modal-auth').classList.remove('open');
+showToast(`👤 ${displayName}`);
+}
+
+let authMode = 'login';
+function setAuthMode(mode) {
+authMode = mode;
+const isReg = mode === 'register';
+document.getElementById('tab-auth-login').classList.toggle('active', !isReg);
+document.getElementById('tab-auth-register').classList.toggle('active', isReg);
+document.getElementById('auth-password-confirm').style.display = isReg ? 'block' : 'none';
+document.getElementById('auth-password').autocomplete = isReg ? 'new-password' : 'current-password';
+document.getElementById('btn-auth-submit').textContent = isReg ? '✨ Créer et connecter le compte' : '🔑 Se connecter';
+document.getElementById('auth-error').textContent = '';
+}
+
+function openAuthModal(mode = 'login', prefillUsername = '') {
+setAuthMode(mode);
+const userEl = document.getElementById('auth-username');
+const passEl = document.getElementById('auth-password');
+const confEl = document.getElementById('auth-password-confirm');
+userEl.value = prefillUsername || (state.account || '');
+passEl.value = '';
+confEl.value = '';
+document.getElementById('auth-error').textContent = '';
+
+const db = getAccountsDb();
+const entries = Object.values(db);
+const wrap = document.getElementById('auth-saved-wrap');
+const list = document.getElementById('auth-saved-list');
+list.innerHTML = '';
+if (entries.length > 0) {
+wrap.style.display = 'block';
+entries.forEach(acct => {
+const chip = document.createElement('button');
+chip.type = 'button';
+chip.className = 'auth-chip';
+chip.textContent = `👤 ${acct.name}`;
+chip.onclick = () => {
+setAuthMode('login');
+userEl.value = acct.name;
+passEl.value = '';
+document.getElementById('auth-error').textContent = '';
+passEl.focus();
+};
+list.appendChild(chip);
+});
+} else {
+wrap.style.display = 'none';
+}
+document.getElementById('modal-auth').classList.add('open');
+setTimeout(() => userEl.focus(), 60);
+}
+
+async function submitAuthForm() {
+const errEl = document.getElementById('auth-error');
+const rawName = (document.getElementById('auth-username').value || '').trim();
+const pass = document.getElementById('auth-password').value || '';
+const confirmPass = document.getElementById('auth-password-confirm').value || '';
+
+if (rawName.length < 2) {
+errEl.textContent = 'Entre un pseudo d’au moins 2 caractères.';
+return;
+}
+if (pass.length < 4) {
+errEl.textContent = 'Le mot de passe doit contenir au moins 4 caractères.';
+return;
+}
+
+const key = normalizeAcctId(rawName);
+const db = getAccountsDb();
+const existing = db[key];
+const pwdHash = await hashPassword(rawName, pass);
+
+if (authMode === 'register') {
+if (existing) {
+errEl.textContent = 'Ce pseudo existe déjà. Passe sur l’onglet Connexion.';
+return;
+}
+if (pass !== confirmPass) {
+errEl.textContent = 'Les mots de passe ne correspondent pas.';
+return;
+}
+db[key] = { name: rawName, passHash: pwdHash, createdAt: Date.now() };
+setAccountsDb(db);
+activateLoadedAccount(rawName);
+} else {
+if (!existing) {
+errEl.textContent = 'Compte introuvable. Clique sur « Créer un compte » pour l’inscrire.';
+return;
+}
+if (existing.passHash !== pwdHash) {
+errEl.textContent = 'Mot de passe incorrect.';
+return;
+}
+activateLoadedAccount(existing.name || rawName);
+}
+}
+
+document.getElementById('tab-auth-login').onclick = () => setAuthMode('login');
+document.getElementById('tab-auth-register').onclick = () => setAuthMode('register');
+document.getElementById('btn-auth-submit').onclick = submitAuthForm;
+document.getElementById('auth-username').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuthForm(); });
+document.getElementById('auth-password').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuthForm(); });
+document.getElementById('auth-password-confirm').addEventListener('keydown', e => { if (e.key === 'Enter') submitAuthForm(); });
 
 let toastTimer = null;
 function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+const el = document.getElementById('toast');
+el.textContent = msg;
+el.classList.add('show');
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
-/* ==================== MOTEUR CANVAS 60 FPS ==================== */
+function applyLanguage() {
+const tr = t();
+document.getElementById('splash-title').textContent = tr.title;
+document.getElementById('splash-sub').textContent = `${tr.year} 0 • ${tr.ages[0]}`;
+document.getElementById('ui-year-lbl').textContent = tr.year;
+document.getElementById('lbl-build').textContent = tr.build;
+document.getElementById('lbl-attack').textContent = tr.attack;
+document.getElementById('lbl-build-sheet').textContent = tr.buildSheet;
+document.getElementById('btn-train').textContent = `⚔️ ${tr.train}`;
+document.getElementById('btn-research').textContent = `📜 ${tr.research}`;
+document.getElementById('btn-retreat').textContent = `🏳️ ${tr.retreat}`;
+document.getElementById('btn-return-home').textContent = tr.returnHome;
+document.getElementById('lbl-train-title').textContent = tr.trainTitle;
+document.getElementById('lbl-army-cur').textContent = tr.armyCur;
+document.getElementById('lbl-res-title').textContent = tr.resTitle;
+document.getElementById('lbl-res-sub').textContent = tr.resSub;
+document.getElementById('lbl-atk-title').textContent = tr.atkTitle;
+document.getElementById('lbl-atk-sub').textContent = tr.atkSub;
+document.getElementById('lbl-set-title').textContent = tr.setTitle;
+document.getElementById('lbl-set-sub').textContent = tr.setSub;
+document.getElementById('lbl-lang-sec').textContent = tr.langSec;
+document.getElementById('btn-set-center').textContent = tr.centerBtn;
+document.getElementById('btn-set-reset').textContent = tr.resetBtn;
+document.getElementById('ui-account').textContent = `👤 ${state.account || '—'}`;
+document.getElementById('set-account-name').textContent = state.account || '—';
+updateTutorial();
+if (state.selectedId) selectBuilding(state.selectedId);
+else if (state.selectedTreeId) selectTree(state.selectedTreeId);
+}
+
+const tutoBanner = document.getElementById('tuto-banner');
+const tutoArrow = document.getElementById('tuto-arrow');
+
+function isTutoActive() { return state.tutoStep < 4; }
+
+function getElementPosInRoot(el) {
+const r = el.getBoundingClientRect();
+if (!isRotated) return { x: r.left + r.width / 2, y: r.top };
+return { x: r.top + r.height / 2, y: window.innerWidth - r.right };
+}
+
+function updateTutorial() {
+if (state.mode !== 'village' || !isTutoActive() || !state.account) {
+tutoBanner.classList.remove('visible');
+tutoArrow.classList.remove('visible');
+return;
+}
+const now = Date.now();
+const hasPalais = state.buildings.some(b => b.type === 'palais' && (!b.buildEnd || b.buildEnd <= now));
+const hasProd = state.buildings.some(b => (b.type === 'bucherons' || b.type === 'ferme') && (!b.buildEnd || b.buildEnd <= now));
+const caserne = state.buildings.find(b => b.type === 'caserne' && (!b.buildEnd || b.buildEnd <= now));
+
+if (state.tutoStep === 0 && hasPalais) { state.tutoStep = 1; saveGame(); }
+if (state.tutoStep === 1 && hasProd) { state.tutoStep = 2; saveGame(); }
+if (state.tutoStep === 2 && caserne && getArmyCount() >= 1) { state.tutoStep = 3; saveGame(); }
+
+if (state.tutoStep >= 4) {
+tutoBanner.classList.remove('visible');
+tutoArrow.classList.remove('visible');
+return;
+}
+document.getElementById('tuto-badge').textContent = `${state.tutoStep + 1}/4`;
+document.getElementById('tuto-text').textContent = t().tuto[state.tutoStep];
+tutoBanner.classList.add('visible');
+}
+
+function updateTutoArrow() {
+if (state.mode !== 'village' || !isTutoActive() || !state.account || !splashEl.classList.contains('hidden')) {
+tutoArrow.classList.remove('visible');
+return;
+}
+const now = Date.now();
+let targetEl = null, targetXY = null;
+const isSheetOpen = buildSheet.classList.contains('open');
+const isTrainOpen = document.getElementById('modal-train').classList.contains('open');
+const isAttackOpen = document.getElementById('modal-attack').classList.contains('open');
+
+if (state.draft) targetEl = btnDraftConfirm;
+else if (state.tutoStep === 0 && !state.buildings.some(b => b.type === 'palais')) {
+targetEl = isSheetOpen ? document.querySelector('[data-build-key="palais"]') : document.getElementById('btn-build');
+} else if (state.tutoStep === 1 && !state.buildings.some(b => b.type === 'bucherons' || b.type === 'ferme')) {
+targetEl = isSheetOpen ? document.querySelector('[data-build-key="bucherons"]') : document.getElementById('btn-build');
+} else if (state.tutoStep === 2) {
+const caserne = state.buildings.find(b => b.type === 'caserne');
+if (!caserne) targetEl = isSheetOpen ? document.querySelector('[data-build-key="caserne"]') : document.getElementById('btn-build');
+else if (!caserne.buildEnd || caserne.buildEnd <= now) {
+if (isTrainOpen) targetEl = document.querySelector('[data-train-key="guerrier"]');
+else if (state.selectedId === caserne.id) targetEl = document.getElementById('btn-train');
+else {
+const c = gridToScreen(caserne.gx + 1, caserne.gy + 1);
+targetXY = { x: c.x, y: c.y - 48 * state.zoom };
+}
+}
+} else if (state.tutoStep === 3) {
+targetEl = isAttackOpen ? document.querySelector('.btn-raid') : document.getElementById('btn-attack');
+}
+
+if (targetEl) {
+const p = getElementPosInRoot(targetEl);
+targetXY = { x: p.x, y: p.y - 42 };
+}
+if (targetXY) {
+tutoArrow.classList.add('visible');
+tutoArrow.style.transform = `translate3d(${Math.round(targetXY.x - 18)}px, ${Math.round(targetXY.y)}px, 0)`;
+} else {
+tutoArrow.classList.remove('visible');
+}
+}
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
+window.addEventListener('resize', updateLayout);
+updateLayout();
 
-function resize() {
-  canvas.width = window.innerWidth || 1280;
-  canvas.height = window.innerHeight || 720;
+function centerOnGrid(gx, gy, targetZoom) {
+state.zoom = targetZoom;
+state.camX = viewW / 2 - (gx - gy) * (TILE_W / 2) * state.zoom;
+state.camY = viewH / 2 - (gx + gy) * (TILE_H / 2) * state.zoom;
+state.velX = 0; state.velY = 0;
 }
-window.addEventListener('resize', resize);
-resize();
 
-function resetCamera() {
-  const w = window.innerWidth || 1280;
-  const h = window.innerHeight || 720;
-  state.zoom = 0.72;
-  state.camX = w / 2;
-  state.camY = h / 2 - (GRID_SIZE * (TILE_H / 2) * state.zoom);
-  state.velX = 0;
-  state.velY = 0;
+function centerOnVillage() {
+const p = state.buildings.find(b => b.type === 'palais') || state.buildings[0];
+const gx = p ? p.gx + CATALOG[p.type].fp / 2 : GRID_SIZE / 2;
+const gy = p ? p.gy + CATALOG[p.type].fp / 2 : GRID_SIZE / 2;
+centerOnGrid(gx, gy, 0.85);
+state.isFullMapView = false;
 }
-resetCamera();
+
+function fitWholeMap() {
+const mapW = GRID_SIZE * TILE_W;
+const mapH = GRID_SIZE * TILE_H;
+const z = Math.min((viewW * 0.86) / mapW, (viewH * 0.82) / mapH);
+centerOnGrid(GRID_SIZE / 2, GRID_SIZE / 2, Math.max(0.42, Math.min(0.85, z)));
+state.isFullMapView = true;
+}
+
+centerOnVillage();
 
 function gridToScreen(gx, gy) {
-  return {
-    x: (gx - gy) * (TILE_W / 2) * state.zoom + state.camX,
-    y: (gx + gy) * (TILE_H / 2) * state.zoom + state.camY
-  };
+return {
+x: (gx - gy) * (TILE_W / 2) * state.zoom + state.camX,
+y: (gx + gy) * (TILE_H / 2) * state.zoom + state.camY
+};
 }
 
 function screenToGrid(sx, sy) {
-  const dx = (sx - state.camX) / state.zoom;
-  const dy = (sy - state.camY) / state.zoom;
-  const gx = (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2;
-  const gy = (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2;
-  return { gx, gy };
+const dx = (sx - state.camX) / state.zoom;
+const dy = (sy - state.camY) / state.zoom;
+return {
+gx: (dx / (TILE_W / 2) + dy / (TILE_H / 2)) / 2,
+gy: (dy / (TILE_H / 2) - dx / (TILE_W / 2)) / 2
+};
 }
 
-function clampGrid(val, fp) {
-  return Math.max(1, Math.min(GRID_SIZE - 1 - fp, val));
+function zoomAtPoint(newZoom, sx, sy) {
+const clamped = Math.max(0.42, Math.min(1.65, newZoom));
+const ratio = clamped / state.zoom;
+state.camX = sx - (sx - state.camX) * ratio;
+state.camY = sy - (sy - state.camY) * ratio;
+state.zoom = clamped;
+state.isFullMapView = false;
+}
+
+function clampGrid(val, fp) { return Math.max(1, Math.min(GRID_SIZE - 1 - fp, val)); }
+
+function getPalaisLevel() {
+const now = Date.now();
+const p = state.buildings.find(b => b.type === 'palais' && (!b.buildEnd || b.buildEnd <= now));
+return p ? p.level : 0;
+}
+
+function getUniversiteLevel() {
+const now = Date.now();
+const u = state.buildings.find(b => b.type === 'universite' && (!b.buildEnd || b.buildEnd <= now));
+return u ? u.level : 0;
+}
+
+function getMaxCountFor(type) {
+const base = CATALOG[type].maxCount;
+if (type === 'palissade') {
+const palaisLvl = Math.max(1, getPalaisLevel());
+return 50 + (palaisLvl - 1) * 20;
+}
+return base;
+}
+
+function getArmyCount() { return Object.values(state.army).reduce((a, c) => a + (c || 0), 0); }
+
+function getArmyCap() {
+const now = Date.now();
+const hasCaserne = state.buildings.some(b => b.type === 'caserne' && (!b.buildEnd || b.buildEnd <= now));
+if (!hasCaserne) return 0;
+const camp = state.buildings.find(b => b.type === 'campement' && (!b.buildEnd || b.buildEnd <= now));
+return 6 + (camp ? 10 + (camp.level - 1) * 5 : 0);
+}
+
+function getStats() {
+const now = Date.now();
+let prodWood = BASE_PROD_WOOD, prodFood = BASE_PROD_FOOD, prodGold = BASE_PROD_GOLD, cap = BASE_CAP;
+for (const b of state.buildings) {
+if (b.buildEnd && b.buildEnd > now) continue;
+const d = CATALOG[b.type];
+const mult = 1 + (b.level - 1) * 0.45;
+prodWood += (d.prodWood || 0) * mult;
+prodFood += (d.prodFood || 0) * mult;
+prodGold += (d.prodGold || 0) * mult;
+cap += Math.round((d.capBonus || 0) * mult);
+}
+const age = getAgeForPalais(getPalaisLevel());
+return { prodWood, prodFood, prodGold, cap, year: age.year, era: age.name };
+}
+
+applyOfflineForLoaded(initLoaded);
+
+let renderList = [], palissadeMap = new Map(), needsSort = true;
+
+function rebuildRenderList() {
+renderList = [];
+palissadeMap.clear();
+for (const t of state.trees) renderList.push({ kind: 1, depth: t.gx + t.gy + 0.5, ref: t });
+for (const b of state.buildings) {
+renderList.push({ kind: 2, depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, ref: b });
+if (b.type === 'palissade') palissadeMap.set(`${b.gx},${b.gy}`, b);
+}
+renderList.sort((a, b) => a.depth - b.depth);
+needsSort = false;
 }
 
 function getBusyBuilders() {
-  const now = Date.now();
-  return state.buildings.filter(b => b.buildEnd && b.buildEnd > now).length;
+const now = Date.now();
+return state.buildings.filter(b => b.buildEnd && b.buildEnd > now).length;
 }
-
-function getBuildingCount(type) {
-  return state.buildings.filter(b => b.type === type).length;
-}
-
+function getBuildingCount(type) { return state.buildings.filter(b => b.type === type).length; }
 function formatTime(sec) {
-  const s = Math.max(0, Math.ceil(sec));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+const s = Math.max(0, Math.ceil(sec));
+return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
-
 function canPlace(fp, gx, gy, ignoreId = null) {
-  if (gx < 1 || gy < 1 || gx + fp > GRID_SIZE - 1 || gy + fp > GRID_SIZE - 1) return false;
-  for (const b of state.buildings) {
-    if (b.id === ignoreId) continue;
-    const bfp = CATALOG[b.type].fp;
-    if (gx < b.gx + bfp && gx + fp > b.gx && gy < b.gy + bfp && gy + fp > b.gy) return false;
-  }
-  for (const t of state.trees) {
-    if (gx < t.gx + 1 && gx + fp > t.gx && gy < t.gy + 1 && gy + fp > t.gy) return false;
-  }
-  return true;
+if (gx < 1 || gy < 1 || gx + fp > GRID_SIZE - 1 || gy + fp > GRID_SIZE - 1) return false;
+for (const b of state.buildings) {
+if (b.id === ignoreId) continue;
+const bfp = CATALOG[b.type].fp;
+if (gx < b.gx + bfp && gx + fp > b.gx && gy < b.gy + bfp && gy + fp > b.gy) return false;
+}
+for (const t of state.trees) {
+if (gx < t.gx + 1 && gx + fp > t.gx && gy < t.gy + 1 && gy + fp > t.gy) return false;
+}
+return true;
 }
 
-function spawnRandomTree() {
-  if (state.trees.length >= MAX_TREES) return false;
-  for (let tries = 0; tries < 80; tries++) {
-    const gx = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
-    const gy = 1 + Math.floor(Math.random() * (GRID_SIZE - 2));
-    if (canPlace(1, gx, gy)) {
-      state.trees.push({ gx, gy });
-      needsSort = true;
-      return true;
-    }
-  }
-  return false;
+function drawGroundShadow(cx, cy, rx, ry) {
+ctx.save();
+ctx.fillStyle = 'rgba(28, 42, 14, 0.24)';
+ctx.beginPath();
+ctx.ellipse(cx - rx * 0.12, cy + ry * 0.15, rx * state.zoom, ry * state.zoom, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
 }
 
-function checkTreeSpawn() {
-  const now = Date.now();
-  let changed = false;
-  while (now >= state.nextTreeSpawn && state.trees.length < MAX_TREES) {
-    if (!spawnRandomTree()) break;
-    state.nextTreeSpawn += randomTreeDelay();
-    changed = true;
-  }
-  if (now >= state.nextTreeSpawn) {
-    state.nextTreeSpawn = now + randomTreeDelay();
-    changed = true;
-  }
-  if (changed) saveGame();
+/* ==================== PALISSADES 2.5D SANS SOCLE ==================== */
+function drawStake(x, y, h, w, level, seed) {
+const lean = level === 1 ? (((seed % 5) - 2) * 0.65 * state.zoom) : 0;
+const hVar = level === 1 ? (h * (0.86 + (seed % 4) * 0.06)) : h;
+const topX = x + lean, topY = y - hVar;
+const tipH = w * (level === 1 ? 0.95 : 1.05);
+
+ctx.fillStyle = 'rgba(24, 34, 12, 0.34)';
+ctx.beginPath();
+ctx.ellipse(x + w * 0.28, y + w * 0.14, w * 0.72, w * 0.35, 0, 0, Math.PI * 2);
+ctx.fill();
+
+ctx.fillStyle = level === 1 ? (seed % 2 === 0 ? '#8c6239' : '#7d5530') : (seed % 2 === 0 ? '#a87644' : '#996a3b');
+ctx.beginPath();
+ctx.moveTo(x - w * 0.52, y); ctx.lineTo(topX - w * 0.52, topY + tipH); ctx.lineTo(topX, topY); ctx.lineTo(x, y + w * 0.12);
+ctx.closePath();
+ctx.fill();
+
+ctx.fillStyle = level === 1 ? (seed % 2 === 0 ? '#634224' : '#57391e') : (seed % 2 === 0 ? '#78502b' : '#6b4624');
+ctx.beginPath();
+ctx.moveTo(x, y + w * 0.12); ctx.lineTo(topX, topY); ctx.lineTo(topX + w * 0.52, topY + tipH); ctx.lineTo(x + w * 0.52, y);
+ctx.closePath();
+ctx.fill();
+
+ctx.strokeStyle = '#2d1c0d';
+ctx.lineWidth = Math.max(1, 1.15 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(x - w * 0.52, y); ctx.lineTo(topX - w * 0.52, topY + tipH); ctx.lineTo(topX, topY);
+ctx.lineTo(topX + w * 0.52, topY + tipH); ctx.lineTo(x + w * 0.52, y); ctx.lineTo(x, y + w * 0.12);
+ctx.closePath();
+ctx.stroke();
+
+if (level === 1 && seed % 2 === 0) {
+ctx.strokeStyle = '#c9a66b';
+ctx.lineWidth = Math.max(1.2, 1.8 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(x - w * 0.48, y - hVar * 0.55); ctx.lineTo(x + w * 0.48, y - hVar * 0.52);
+ctx.stroke();
+} else if (level >= 2) {
+ctx.fillStyle = '#4f5866';
+ctx.beginPath();
+ctx.arc(x, y - hVar * 0.54, Math.max(1.2, 1.7 * state.zoom), 0, Math.PI * 2);
+ctx.fill();
+}
 }
 
-applyOfflineProgress();
-checkTreeSpawn();
-setInterval(checkTreeSpawn, 60 * 1000);
+function drawPalissadeSegment(p1, p2, level, seed) {
+const stakeW = Math.max(3.6, 6.8 * state.zoom), stakeH = Math.max(16, (level === 1 ? 29 : 33) * state.zoom);
+
+ctx.strokeStyle = '#36210f';
+ctx.lineWidth = Math.max(2.5, (level === 1 ? 3.8 : 4.6) * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p1.x, p1.y - stakeH * 0.54); ctx.lineTo(p2.x, p2.y - stakeH * 0.54);
+ctx.stroke();
+
+ctx.strokeStyle = level === 1 ? '#946a3e' : '#b8844c';
+ctx.lineWidth = Math.max(1.5, (level === 1 ? 2.2 : 2.8) * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p1.x, p1.y - stakeH * 0.55); ctx.lineTo(p2.x, p2.y - stakeH * 0.55);
+ctx.stroke();
+
+if (level >= 2) {
+ctx.strokeStyle = '#36210f';
+ctx.lineWidth = Math.max(2, 3.6 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p1.x, p1.y - stakeH * 0.26); ctx.lineTo(p2.x, p2.y - stakeH * 0.26);
+ctx.stroke();
+
+ctx.strokeStyle = '#a87640';
+ctx.lineWidth = Math.max(1.2, 2.2 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p1.x, p1.y - stakeH * 0.27); ctx.lineTo(p2.x, p2.y - stakeH * 0.27);
+ctx.stroke();
+}
+
+for (let i = 1; i <= 3; i++) {
+const r = i / 4;
+drawStake(p1.x + (p2.x - p1.x) * r, p1.y + (p2.y - p1.y) * r, stakeH, stakeW, level, seed + i * 7);
+}
+}
+
+function drawPalissade(gx, gy, level, alpha, includeDraft = false) {
+const c = gridToScreen(gx + 0.5, gy + 0.5);
+const seed = Math.abs(gx * 31 + gy * 17);
+const stakeW = Math.max(4, 7.8 * state.zoom), stakeH = Math.max(18, (level === 1 ? 32 : 36) * state.zoom);
+if (alpha < 1) { ctx.save(); ctx.globalAlpha = alpha; }
+
+const hasNeighbor = (nx, ny) => palissadeMap.has(`${nx},${ny}`) ||
+(includeDraft && state.draft && state.draft.type === 'palissade' && state.draft.gx === nx && state.draft.gy === ny);
+let connected = 0;
+for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+if (hasNeighbor(gx + dx, gy + dy)) {
+connected++;
+const mid = gridToScreen(gx + 0.5 + dx * 0.5, gy + 0.5 + dy * 0.5);
+drawPalissadeSegment(c, mid, level, seed + dx * 3 + dy * 5);
+}
+}
+drawStake(c.x, c.y, stakeH * 1.06, stakeW * 1.12, level, seed);
+if (connected === 0) {
+drawStake(c.x - stakeW * 0.85, c.y + 1.2 * state.zoom, stakeH * 0.88, stakeW * 0.92, level, seed + 2);
+drawStake(c.x + stakeW * 0.85, c.y + 1.2 * state.zoom, stakeH * 0.88, stakeW * 0.92, level, seed + 3);
+}
+if (alpha < 1) ctx.restore();
+return c;
+}
+
+function drawAnimatedSoldier(u, px, py) {
+const z = state.zoom, s = Math.max(0.65, z * 1.15), dir = u.facing || 1;
+const walk = u.moving ? Math.sin(u.animPhase || 0) : 0;
+const swing = u.swingTimer > 0 ? Math.sin((1 - u.swingTimer / 0.35) * Math.PI) : 0;
+drawGroundShadow(px, py, 10, 5);
+ctx.save(); ctx.translate(px, py); ctx.scale(dir * s, s);
+ctx.strokeStyle = '#4a2e16'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+ctx.beginPath(); ctx.moveTo(-3, -6); ctx.lineTo(-4 + walk * 5, 2); ctx.moveTo(3, -6); ctx.lineTo(4 - walk * 5, 2); ctx.stroke();
+const def = TROOPS[u.type];
+ctx.fillStyle = def.color; ctx.strokeStyle = '#2b1a0b'; ctx.lineWidth = 1.6;
+ctx.beginPath(); ctx.moveTo(-7, -6); ctx.lineTo(-5, -18); ctx.lineTo(5, -18); ctx.lineTo(7, -6); ctx.closePath(); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#f2c29b'; ctx.beginPath(); ctx.arc(0, -23, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#7a231d'; ctx.fillRect(-5, -25.5, 10, 2.5);
+ctx.save(); ctx.translate(3, -16); ctx.rotate(-0.55 + swing * 1.45 + walk * 0.15);
+ctx.strokeStyle = '#f2c29b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, -3); ctx.stroke();
+ctx.fillStyle = '#734822'; ctx.strokeStyle = '#2b1a0b'; ctx.lineWidth = 1.4;
+ctx.beginPath(); ctx.moveTo(6, -2); ctx.lineTo(17, -9); ctx.lineTo(19, -5); ctx.lineTo(7, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+ctx.restore(); ctx.restore();
+}
+
+let battle = null;
+
+function startBattle(villageId) {
+const v = AI_VILLAGES.find(x => x.id === villageId);
+if (!v) return;
+if (getArmyCount() === 0) { showToast('⚔️ Forme d’abord des troupes dans ta Caserne !'); return; }
+closeModals();
+state.mode = 'battle'; state.selectedId = null; state.selectedTreeId = null; state.draft = null;
+tutoBanner.classList.remove('visible'); tutoArrow.classList.remove('visible');
+document.getElementById('sel-bar').classList.remove('visible');
+document.getElementById('village-hud-top').style.display = 'none';
+document.getElementById('village-hud-bottom').style.display = 'none';
+document.getElementById('battle-hud-top').classList.add('active');
+document.getElementById('battle-hud-bottom').classList.add('active');
+const blds = v.buildings.map((b, idx) => ({ id: idx + 1, type: b.type, gx: b.gx, gy: b.gy, hp: CATALOG[b.type].hp, maxHp: CATALOG[b.type].hp, cooldown: 0 }));
+battle = {
+village: v, buildings: blds, units: [], projectiles: [], remaining: { ...state.army },
+selectedTroop: Object.keys(TROOPS).find(k => (state.army[k] || 0) > 0) || 'guerrier',
+timeLeft: 120, lastFrame: performance.now(), ended: false
+};
+document.getElementById('bt-name').textContent = v.name;
+renderDeployBar();
+centerOnGrid(19.5, 19.5, 0.85);
+}
+
+function renderDeployBar() {
+if (!battle) return;
+const bar = document.getElementById('battle-hud-bottom');
+bar.innerHTML = '';
+const tr = t();
+Object.entries(TROOPS).forEach(([key, def]) => {
+const cnt = battle.remaining[key] || 0;
+const pLvl = Math.max(1, getPalaisLevel());
+if (cnt === 0 && def.unlockPalais > pLvl) return;
+const btn = document.createElement('button');
+btn.className = 'deploy-btn' + (battle.selectedTroop === key ? ' selected' : '') + (cnt === 0 ? ' empty' : '');
+btn.innerHTML = `<span>${def.emoji}</span><span>${tr.troops[key][0]}</span><span>x${cnt}</span>`;
+btn.onclick = () => { if (cnt > 0) { battle.selectedTroop = key; renderDeployBar(); } };
+bar.appendChild(btn);
+});
+}
+
+function deployTroopAt(gx, gy) {
+if (!battle || battle.ended) return;
+const key = battle.selectedTroop;
+if (!key || (battle.remaining[key] || 0) <= 0) return;
+for (const b of battle.buildings) {
+if (b.hp <= 0) continue;
+const fp = CATALOG[b.type].fp;
+if (gx >= b.gx && gx <= b.gx + fp && gy >= b.gy && gy <= b.gy + fp) return;
+}
+battle.remaining[key]--;
+const def = TROOPS[key], lvl = state.troopLevels[key] || 1, mult = 1 + (lvl - 1) * 0.25;
+battle.units.push({
+type: key, gx, gy, hp: Math.round(def.hp * mult), maxHp: Math.round(def.hp * mult),
+dmg: Math.round(def.dmg * mult), cooldown: 0, animPhase: Math.random() * 6,
+swingTimer: 0, moving: false, facing: 1
+});
+renderDeployBar();
+}
+
+function updateBattle(dt) {
+if (!battle || battle.ended) return;
+battle.timeLeft = Math.max(0, battle.timeLeft - dt);
+const aliveBlds = battle.buildings.filter(b => b.hp > 0);
+const aliveUnits = battle.units.filter(u => u.hp > 0);
+
+for (const u of aliveUnits) {
+const def = TROOPS[u.type];
+u.cooldown = Math.max(0, u.cooldown - dt);
+u.swingTimer = Math.max(0, u.swingTimer - dt);
+u.moving = false;
+if (aliveBlds.length === 0) continue;
+let target = null, bestDist = Infinity;
+for (const b of aliveBlds) {
+const fp = CATALOG[b.type].fp, bx = b.gx + fp / 2, by = b.gy + fp / 2;
+let d = Math.hypot(bx - u.gx, by - u.gy);
+if (u.type === 'pilleur' && ['palais', 'entrepot', 'ferme', 'bucherons'].includes(b.type)) d *= 0.65;
+if (d < bestDist) { bestDist = d; target = b; }
+}
+if (!target) continue;
+const fp = CATALOG[target.type].fp, tx = target.gx + fp / 2, ty = target.gy + fp / 2;
+const dist = Math.hypot(tx - u.gx, ty - u.gy), hitDist = def.range + fp * 0.45;
+const screenDx = (tx - u.gx) - (ty - u.gy);
+if (Math.abs(screenDx) > 0.05) u.facing = screenDx >= 0 ? 1 : -1;
+if (dist > hitDist) {
+u.gx += ((tx - u.gx) / dist) * def.speed * dt;
+u.gy += ((ty - u.gy) / dist) * def.speed * dt;
+u.moving = true; u.animPhase += dt * 11;
+} else if (u.cooldown <= 0) {
+const bonus = (u.type === 'pilleur' && ['palais', 'entrepot', 'ferme', 'bucherons'].includes(target.type)) ? 2 : 1;
+target.hp = Math.max(0, target.hp - u.dmg * bonus);
+u.cooldown = 0.85; u.swingTimer = 0.35;
+if (def.range > 2) battle.projectiles.push({ x: u.gx, y: u.gy, tx, ty, t: 0, color: '#fff0be' });
+}
+}
+
+for (const b of aliveBlds) {
+const def = CATALOG[b.type];
+if (!def.isDefense) continue;
+b.cooldown = Math.max(0, b.cooldown - dt);
+if (b.cooldown > 0 || aliveUnits.length === 0) continue;
+const bx = b.gx + def.fp / 2, by = b.gy + def.fp / 2;
+let target = null, bestD = def.range;
+for (const u of aliveUnits) {
+const d = Math.hypot(u.gx - bx, u.gy - by);
+if (d < bestD) { bestD = d; target = u; }
+}
+if (target) {
+target.hp = Math.max(0, target.hp - def.dmg); b.cooldown = def.fireRate;
+battle.projectiles.push({ x: bx, y: by, tx: target.gx, ty: target.gy, t: 0, color: '#ff6b6b' });
+}
+}
+
+for (let i = battle.projectiles.length - 1; i >= 0; i--) {
+battle.projectiles[i].t += dt * 4.5;
+if (battle.projectiles[i].t >= 1) battle.projectiles.splice(i, 1);
+}
+
+const destroyed = battle.buildings.filter(b => b.hp <= 0).length;
+const pct = Math.round((destroyed / battle.buildings.length) * 100);
+const palaisDown = battle.buildings.some(b => b.type === 'palais' && b.hp <= 0);
+let stars = 0;
+if (pct >= 50) stars++;
+if (palaisDown) stars++;
+if (pct === 100) stars = 3;
+
+document.getElementById('bt-pct').textContent = `${pct}%`;
+document.getElementById('bt-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+document.getElementById('bt-timer').textContent = formatTime(battle.timeLeft);
+
+const leftToDeploy = Object.values(battle.remaining).reduce((a, c) => a + c, 0);
+if (pct === 100 || battle.timeLeft <= 0 || (leftToDeploy === 0 && aliveUnits.length === 0)) endBattle(pct, stars);
+}
+
+function endBattle(pct, stars) {
+if (!battle || battle.ended) return;
+battle.ended = true;
+const survivors = { guerrier: 0, frondeur: 0, pilleur: 0, lancier: 0, chevalier: 0 };
+for (const k of Object.keys(TROOPS)) survivors[k] = battle.remaining[k] || 0;
+for (const u of battle.units) { if (u.hp > 0) survivors[u.type]++; }
+state.army = survivors;
+
+const s = getStats(), ratio = pct / 100;
+const lootW = Math.round(battle.village.loot.wood * ratio);
+const lootF = Math.round(battle.village.loot.food * ratio);
+const lootG = Math.round(battle.village.loot.gold * ratio);
+const gainRenown = stars > 0 ? Math.round(battle.village.renown * (stars / 3)) : 0;
+
+state.wood = Math.min(s.cap, state.wood + lootW);
+state.food = Math.min(s.cap, state.food + lootF);
+state.gold = Math.min(s.cap, state.gold + lootG);
+state.renown += gainRenown;
+
+let tutoBonus = '';
+if (state.tutoStep === 3) {
+state.tutoStep = 4; state.gold = Math.min(s.cap, state.gold + 50); state.renown += 10;
+tutoBonus = `<div class="report-stat" style="grid-column:span 2;color:#8f5c00;">🎉 +50 🪙 &amp; +10 👑</div>`;
+}
+saveGame();
+
+const totalSurv = Object.values(survivors).reduce((a, c) => a + c, 0);
+document.getElementById('rep-title').textContent = stars > 0 ? t().victory : t().retreatTitle;
+document.getElementById('rep-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+document.getElementById('rep-stats').innerHTML = `
+<div class="report-stat">💥 ${pct}%</div><div class="report-stat">👑 +${gainRenown}</div>
+<div class="report-stat">🪵 +${lootW} &nbsp; 🌾 +${lootF} &nbsp; 🪙 +${lootG}</div><div class="report-stat">⚔️ ${totalSurv}</div>
+${tutoBonus}
+`;
+document.getElementById('modal-report').classList.add('open');
+}
+
+document.getElementById('btn-retreat').onclick = () => {
+if (!battle || battle.ended) return;
+const destroyed = battle.buildings.filter(b => b.hp <= 0).length;
+const pct = Math.round((destroyed / battle.buildings.length) * 100);
+const palaisDown = battle.buildings.some(b => b.type === 'palais' && b.hp <= 0);
+let stars = 0;
+if (pct >= 50) stars++;
+if (palaisDown) stars++;
+if (pct === 100) stars = 3;
+endBattle(pct, stars);
+};
+
+document.getElementById('btn-return-home').onclick = () => {
+document.getElementById('modal-report').classList.remove('open');
+document.getElementById('battle-hud-top').classList.remove('active');
+document.getElementById('battle-hud-bottom').classList.remove('active');
+document.getElementById('village-hud-top').style.display = 'flex';
+document.getElementById('village-hud-bottom').style.display = 'flex';
+battle = null; state.mode = 'village';
+centerOnVillage(); updateTutorial();
+};
+
+function drawCliffRock(cx, cy, seed) {
+const z = state.zoom;
+const w = (18 + (seed % 9)) * z;
+const h = (12 + (seed % 7)) * z;
+ctx.save();
+ctx.fillStyle = '#484e59';
+ctx.strokeStyle = '#232830';
+ctx.lineWidth = Math.max(1.2, 1.6 * z);
+ctx.beginPath();
+ctx.moveTo(cx - w * 0.55, cy + h * 0.15);
+ctx.lineTo(cx - w * 0.3, cy - h * 0.65);
+ctx.lineTo(cx + w * 0.2, cy - h * 0.75);
+ctx.lineTo(cx + w * 0.58, cy + h * 0.05);
+ctx.lineTo(cx + w * 0.25, cy + h * 0.45);
+ctx.lineTo(cx - w * 0.35, cy + h * 0.42);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+
+ctx.fillStyle = '#6c7584';
+ctx.beginPath();
+ctx.moveTo(cx - w * 0.3, cy - h * 0.65);
+ctx.lineTo(cx + w * 0.2, cy - h * 0.75);
+ctx.lineTo(cx + w * 0.05, cy - h * 0.1);
+ctx.lineTo(cx - w * 0.42, cy - h * 0.05);
+ctx.closePath();
+ctx.fill();
+ctx.restore();
+}
 
 function drawMap() {
-  ctx.fillStyle = '#1b2b1d';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+const waterGrad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.45, 110, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.9);
+waterGrad.addColorStop(0, '#276b8f');
+waterGrad.addColorStop(0.55, '#1d5270');
+waterGrad.addColorStop(1, '#12364c');
+ctx.fillStyle = waterGrad;
+ctx.fillRect(0, 0, viewW, viewH);
 
-  const sol = SPRITES.sol;
-  if (sol) {
-    const c = gridToScreen(GRID_SIZE / 2, GRID_SIZE / 2);
-    const drawW = GROUND_PATCH * TILE_W * state.zoom * 1.04;
-    const drawH = GROUND_PATCH * TILE_H * state.zoom * 1.04;
-    ctx.drawImage(sol, c.x - drawW / 2, c.y - drawH / 2, drawW, drawH);
-  } else {
-    const pTop = gridToScreen(0, 0);
-    const pRight = gridToScreen(GRID_SIZE, 0);
-    const pBottom = gridToScreen(GRID_SIZE, GRID_SIZE);
-    const pLeft = gridToScreen(0, GRID_SIZE);
-    ctx.beginPath();
-    ctx.moveTo(pTop.x, pTop.y);
-    ctx.lineTo(pRight.x, pRight.y);
-    ctx.lineTo(pBottom.x, pBottom.y);
-    ctx.lineTo(pLeft.x, pLeft.y);
-    ctx.closePath();
-    ctx.fillStyle = '#4e6334';
-    ctx.fill();
-  }
+const p0 = gridToScreen(0, 0);
+const p1 = gridToScreen(GRID_SIZE, 0);
+const p2 = gridToScreen(GRID_SIZE, GRID_SIZE);
+const p3 = gridToScreen(0, GRID_SIZE);
+const cliffDepth = Math.round(38 * state.zoom);
 
-  if (state.draft) {
-    ctx.strokeStyle = 'rgba(255, 245, 210, 0.16)';
-    ctx.lineWidth = 1;
-    for (let i = 1; i < GRID_SIZE; i++) {
-      const a = gridToScreen(i, 0), b = gridToScreen(i, GRID_SIZE);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      const c = gridToScreen(0, i), d = gridToScreen(GRID_SIZE, i);
-      ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-    }
-  }
+ctx.save();
+ctx.strokeStyle = 'rgba(175, 232, 255, 0.36)';
+ctx.lineWidth = Math.max(3, 6 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p3.x - 6 * state.zoom, p3.y + cliffDepth + 4 * state.zoom);
+ctx.lineTo(p2.x, p2.y + cliffDepth + 6 * state.zoom);
+ctx.lineTo(p1.x + 6 * state.zoom, p1.y + cliffDepth + 4 * state.zoom);
+ctx.stroke();
+ctx.restore();
+
+ctx.fillStyle = '#383d46';
+ctx.strokeStyle = '#1f2329';
+ctx.lineWidth = Math.max(1.5, 2 * state.zoom);
+ctx.beginPath();
+ctx.moveTo(p3.x, p3.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p2.x, p2.y + cliffDepth); ctx.lineTo(p3.x, p3.y + cliffDepth);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+
+ctx.fillStyle = '#4a515d';
+ctx.beginPath();
+ctx.moveTo(p2.x, p2.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p1.x, p1.y + cliffDepth); ctx.lineTo(p2.x, p2.y + cliffDepth);
+ctx.closePath();
+ctx.fill();
+ctx.stroke();
+
+ctx.strokeStyle = 'rgba(20, 24, 30, 0.35)';
+ctx.lineWidth = Math.max(1, 1.4 * state.zoom);
+const ribs = 14;
+for (let i = 1; i < ribs; i++) {
+const ratio = i / ribs;
+const lx = p3.x + (p2.x - p3.x) * ratio;
+const ly = p3.y + (p2.y - p3.y) * ratio;
+ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + cliffDepth); ctx.stroke();
+
+const rx = p2.x + (p1.x - p2.x) * ratio;
+const ry = p2.y + (p1.y - p2.y) * ratio;
+ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx, ry + cliffDepth); ctx.stroke();
+}
+
+const sol = SPRITES.sol || buildGrassTurfCanvas();
+const c = gridToScreen(GRID_SIZE / 2, GRID_SIZE / 2);
+const drawW = Math.round(GRID_SIZE * TILE_W * state.zoom);
+const drawH = Math.round(GRID_SIZE * TILE_H * state.zoom);
+ctx.drawImage(sol, Math.round(c.x - drawW / 2), Math.round(c.y - drawH / 2), drawW, drawH);
+
+ctx.strokeStyle = '#3b424c';
+ctx.lineWidth = Math.max(2, 3 * state.zoom);
+ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath(); ctx.stroke();
+
+for (const rk of CLIFF_ROCKS) {
+const sp = gridToScreen(rk.gx, rk.gy);
+drawCliffRock(sp.x, sp.y + (rk.edge === 'S' ? cliffDepth * 0.25 : 0), rk.seed);
+}
+
+if (state.mode === 'village' && state.draft) {
+ctx.strokeStyle = 'rgba(255, 250, 225, 0.25)'; ctx.lineWidth = 1;
+for (let i = 1; i < GRID_SIZE; i++) {
+const a = gridToScreen(i, 0), b = gridToScreen(i, GRID_SIZE);
+ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+const d1 = gridToScreen(0, i), d2 = gridToScreen(GRID_SIZE, i);
+ctx.beginPath(); ctx.moveTo(d1.x, d1.y); ctx.lineTo(d2.x, d2.y); ctx.stroke();
+}
+}
 }
 
 function drawFootprint(gx, gy, fp, fill, stroke) {
-  const p0 = gridToScreen(gx, gy);
-  const p1 = gridToScreen(gx + fp, gy);
-  const p2 = gridToScreen(gx + fp, gy + fp);
-  const p3 = gridToScreen(gx, gy + fp);
-  ctx.beginPath();
-  ctx.moveTo(p0.x, p0.y);
-  ctx.lineTo(p1.x, p1.y);
-  ctx.lineTo(p2.x, p2.y);
-  ctx.lineTo(p3.x, p3.y);
-  ctx.closePath();
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.lineWidth = 2.2; ctx.strokeStyle = stroke; ctx.stroke(); }
+const p0 = gridToScreen(gx, gy), p1 = gridToScreen(gx + fp, gy), p2 = gridToScreen(gx + fp, gy + fp), p3 = gridToScreen(gx, gy + fp);
+ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+if (stroke) { ctx.lineWidth = 2.2; ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
-function drawTree(t, isBorder) {
-  const cx = (t.gx - t.gy) * (TILE_W / 2) * state.zoom + state.camX;
-  const cy = (t.gx + t.gy + 1) * (TILE_H / 2) * state.zoom + state.camY;
-  const pad = 140 * state.zoom;
-  if (cx < -pad || cx > canvas.width + pad || cy < -pad || cy > canvas.height + pad) return;
-
-  const def = CATALOG.arbre;
-  const img = SPRITES.arbre;
-  const mult = isBorder ? 1.35 : 1;
-
-  if (img) {
-    const drawW = TILE_W * state.zoom * def.scale * mult;
-    const drawH = drawW * (img.height / img.width);
-    const x = cx - drawW / 2;
-    const bottomY = cy + (TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
-    ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
-  }
+function drawTree(t) {
+const cx = (t.gx - t.gy) * (TILE_W / 2) * state.zoom + state.camX;
+const cy = (t.gx + t.gy + 1) * (TILE_H / 2) * state.zoom + state.camY;
+const pad = 140 * state.zoom;
+if (cx < -pad || cx > viewW + pad || cy < -pad || cy > viewH + pad) return;
+if (t.id && t.id === state.selectedTreeId) drawFootprint(t.gx, t.gy, 1, 'rgba(245, 200, 76, 0.24)', '#f5c84c');
+const def = CATALOG.arbre, sVar = t.scaleVar || 1;
+drawGroundShadow(cx, cy + TILE_H * 0.35 * state.zoom, def.shadowRx * sVar, def.shadowRy * sVar);
+const img = SPRITES.arbre;
+if (img) {
+const drawW = Math.round(TILE_W * state.zoom * def.scale * sVar);
+const drawH = Math.round(drawW * (img.height / img.width));
+const x = Math.round(cx - drawW / 2);
+const bottomY = Math.round(cy + (TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY));
+ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
+}
 }
 
-function drawBuildingSprite(type, gx, gy, alpha) {
-  const def = CATALOG[type];
-  const fp = def.fp;
-  const center = gridToScreen(gx + fp / 2, gy + fp / 2);
-  const footprintWidth = fp * TILE_W * state.zoom;
-  const img = SPRITES[type];
-
-  if (alpha < 1) { ctx.save(); ctx.globalAlpha = alpha; }
-  if (img) {
-    const drawW = footprintWidth * def.scale;
-    const drawH = drawW * (img.height / img.width);
-    const x = center.x - drawW / 2;
-    const bottomY = center.y + (fp * TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY);
-    ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
-  } else {
-    drawFootprint(gx + 0.25, gy + 0.25, fp - 0.5, '#8b6334', '#3d2812');
-  }
-  if (alpha < 1) ctx.restore();
-  return center;
+function drawBuildingSprite(type, gx, gy, alpha, level = 1) {
+if (type === 'palissade') return drawPalissade(gx, gy, level, alpha, true);
+const def = CATALOG[type], fp = def.fp;
+const center = gridToScreen(gx + fp / 2, gy + fp / 2);
+const footprintWidth = fp * TILE_W * state.zoom;
+const img = SPRITES[type];
+if (alpha < 1) { ctx.save(); ctx.globalAlpha = alpha; }
+drawGroundShadow(center.x, center.y + fp * TILE_H * 0.1 * state.zoom, def.shadowRx || 38, def.shadowRy || 19);
+if (img) {
+const drawW = Math.round(footprintWidth * def.scale);
+const drawH = Math.round(drawW * (img.height / img.width));
+const x = Math.round(center.x - drawW / 2);
+const bottomY = Math.round(center.y + (fp * TILE_H * 0.5 * state.zoom) + (drawH * def.offsetY));
+ctx.drawImage(img, x, bottomY - drawH, drawW, drawH);
+} else {
+drawFootprint(gx + 0.25, gy + 0.25, fp - 0.5, '#9e7240', '#472a10');
+}
+if (alpha < 1) ctx.restore();
+return center;
 }
 
 function drawBuilding(b, now) {
-  if (state.draft && state.draft.mode === 'move' && state.draft.id === b.id) return;
-
-  const def = CATALOG[b.type];
-  const fp = def.fp;
-  const isSel = b.id === state.selectedId;
-  const isBuilding = b.buildEnd && b.buildEnd > now;
-
-  drawFootprint(
-    b.gx, b.gy, fp,
-    isSel ? 'rgba(245, 210, 122, 0.28)' : 'rgba(45, 30, 14, 0.14)',
-    isSel ? '#f5d27a' : 'rgba(72, 48, 22, 0.25)'
-  );
-
-  const center = drawBuildingSprite(b.type, b.gx, b.gy, isBuilding ? 0.6 : 1);
-
-  if (isBuilding) {
-    const totalMs = (b.buildTotal || def.buildTime) * 1000;
-    const leftMs = Math.max(0, b.buildEnd - now);
-    const pct = Math.min(1, 1 - leftMs / totalMs);
-    const bw = 92;
-    const bx = center.x - bw / 2;
-    const by = center.y - (fp * TILE_H * 0.65 * state.zoom) - 18;
-
-    ctx.fillStyle = 'rgba(18, 14, 10, 0.9)';
-    ctx.strokeStyle = '#f5d27a';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    if (ctx.roundRect) ctx.roundRect(bx, by, bw, 22, 8);
-    else ctx.rect(bx, by, bw, 22);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#4be08a';
-    ctx.fillRect(bx + 4, by + 15, (bw - 8) * pct, 3.5);
-
-    ctx.fillStyle = '#f5d27a';
-    ctx.font = 'bold 11px -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(`🔨 ${formatTime(leftMs / 1000)}`, center.x, by + 12);
-  }
+if (state.draft && state.draft.mode === 'move' && state.draft.id === b.id) return;
+const def = CATALOG[b.type], fp = def.fp;
+const isSel = b.id === state.selectedId, isBuilding = b.buildEnd && b.buildEnd > now;
+if (isSel) drawFootprint(b.gx, b.gy, fp, 'rgba(245, 200, 76, 0.26)', '#f5c84c');
+const center = drawBuildingSprite(b.type, b.gx, b.gy, isBuilding ? 0.65 : 1, b.level);
+if (isBuilding) {
+const totalMs = (b.buildTotal || def.buildTime) * 1000, leftMs = Math.max(0, b.buildEnd - now);
+const pct = Math.min(1, 1 - leftMs / totalMs);
+const bw = 90, bx = Math.round(center.x - bw / 2), by = Math.round(center.y - (fp * TILE_H * 0.65 * state.zoom) - 18);
+ctx.fillStyle = '#fbf3e2'; ctx.strokeStyle = '#8d5b2c'; ctx.lineWidth = 2;
+ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, bw, 22, 8); else ctx.rect(bx, by, bw, 22); ctx.fill(); ctx.stroke();
+ctx.fillStyle = '#239e52'; ctx.fillRect(bx + 4, by + 15, (bw - 8) * pct, 3.5);
+ctx.fillStyle = '#2c1b0c'; ctx.font = 'bold 11px "Trebuchet MS", sans-serif'; ctx.textAlign = 'center';
+ctx.fillText(`🔨 ${formatTime(leftMs / 1000)}`, center.x, by + 12);
+}
 }
 
-/* ==================== PLACEMENT ✓ / ✕ ==================== */
+function drawBattleScene() {
+drawMap();
+const items = [];
+for (const b of battle.buildings) { if (b.hp > 0) items.push({ kind: 'bld', depth: b.gx + b.gy + CATALOG[b.type].fp * 0.5, ref: b }); }
+for (const u of battle.units) { if (u.hp > 0) items.push({ kind: 'unit', depth: u.gx + u.gy, ref: u }); }
+items.sort((a, b) => a.depth - b.depth);
+for (const it of items) {
+if (it.kind === 'bld') {
+const b = it.ref, center = drawBuildingSprite(b.type, b.gx, b.gy, 1, 1);
+if (b.hp < b.maxHp) {
+const bw = 54, bx = center.x - bw / 2, by = center.y - 44 * state.zoom;
+ctx.fillStyle = 'rgba(44, 27, 12, 0.8)'; ctx.fillRect(bx, by, bw, 6);
+ctx.fillStyle = '#e74c3c'; ctx.fillRect(bx + 1, by + 1, (bw - 2) * (b.hp / b.maxHp), 4);
+}
+} else {
+const u = it.ref, p = gridToScreen(u.gx, u.gy);
+drawAnimatedSoldier(u, p.x, p.y);
+if (u.hp < u.maxHp) {
+const r = 14 * state.zoom;
+ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(p.x - 10, p.y - r * 2.1, 20, 4);
+ctx.fillStyle = '#2ecc71'; ctx.fillRect(p.x - 9, p.y - r * 2.1 + 1, 18 * (u.hp / u.maxHp), 2);
+}
+}
+}
+for (const pr of battle.projectiles) {
+const gx = pr.x + (pr.tx - pr.x) * pr.t, gy = pr.y + (pr.ty - pr.y) * pr.t, p = gridToScreen(gx, gy);
+ctx.fillStyle = pr.color; ctx.beginPath(); ctx.arc(p.x, p.y - 16 * state.zoom, 3.5, 0, Math.PI * 2); ctx.fill();
+}
+}
+
 const draftActionsEl = document.getElementById('draft-actions');
 const btnDraftConfirm = document.getElementById('btn-draft-confirm');
 const btnDraftCancel = document.getElementById('btn-draft-cancel');
 
 function updateDraftUI() {
-  if (!state.draft) {
-    draftActionsEl.classList.remove('visible');
-    return;
-  }
-  const d = state.draft;
-  const fp = CATALOG[d.type].fp;
-  const ok = canPlace(fp, d.gx, d.gy, d.id || null);
-
-  btnDraftConfirm.classList.toggle('invalid', !ok);
-  draftActionsEl.classList.add('visible');
-
-  const center = gridToScreen(d.gx + fp / 2, d.gy + fp / 2);
-  const w = window.innerWidth || 1280;
-  const h = window.innerHeight || 720;
-  const boxW = 106;
-  const x = Math.max(14, Math.min(w - boxW - 14, center.x - boxW / 2));
-  const y = Math.max(66, Math.min(h - 115, center.y - (fp * TILE_H * 0.95 * state.zoom) - 52));
-  draftActionsEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+if (!state.draft || state.mode !== 'village') { draftActionsEl.classList.remove('visible'); return; }
+const d = state.draft, fp = CATALOG[d.type].fp, ok = canPlace(fp, d.gx, d.gy, d.id || null);
+btnDraftConfirm.classList.toggle('invalid', !ok); draftActionsEl.classList.add('visible');
+const center = gridToScreen(d.gx + fp / 2, d.gy + fp / 2), boxW = 106;
+const x = Math.max(14, Math.min(viewW - boxW - 14, center.x - boxW / 2));
+const y = Math.max(62, Math.min(viewH - 110, center.y - (fp * TILE_H * 0.95 * state.zoom) - 50));
+draftActionsEl.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 }
 
-function startDraft(mode, type, b = null) {
-  const fp = CATALOG[type].fp;
-  let gx, gy;
-  if (mode === 'move' && b) {
-    gx = b.gx;
-    gy = b.gy;
-  } else {
-    const c = screenToGrid(canvas.width / 2, canvas.height / 2);
-    gx = clampGrid(Math.round(c.gx - fp / 2), fp);
-    gy = clampGrid(Math.round(c.gy - fp / 2), fp);
-  }
-  state.draft = { mode, type, id: b ? b.id : null, gx, gy };
-  if (mode === 'place') selectBuilding(null);
-  else document.getElementById('sel-bar').classList.remove('visible');
-  updateDraftUI();
+function startDraft(mode, type, b = null, forcedPos = null) {
+const fp = CATALOG[type].fp;
+let gx, gy;
+if (forcedPos) { gx = clampGrid(forcedPos.gx, fp); gy = clampGrid(forcedPos.gy, fp); }
+else if (mode === 'move' && b) { gx = b.gx; gy = b.gy; }
+else { const c = screenToGrid(viewW / 2, viewH / 2); gx = clampGrid(Math.round(c.gx - fp / 2), fp); gy = clampGrid(Math.round(c.gy - fp / 2), fp); }
+state.draft = { mode, type, id: b ? b.id : null, gx, gy };
+if (mode === 'place') clearSelection(); else document.getElementById('sel-bar').classList.remove('visible');
+updateDraftUI();
 }
 
 btnDraftCancel.onclick = () => {
-  const prevId = state.draft && state.draft.mode === 'move' ? state.draft.id : null;
-  state.draft = null;
-  updateDraftUI();
-  if (prevId) selectBuilding(prevId);
+const prevId = state.draft && state.draft.mode === 'move' ? state.draft.id : null;
+state.draft = null; updateDraftUI();
+if (prevId) selectBuilding(prevId);
 };
 
 btnDraftConfirm.onclick = () => {
-  if (!state.draft) return;
-  const d = state.draft;
-  const def = CATALOG[d.type];
-
-  if (!canPlace(def.fp, d.gx, d.gy, d.id || null)) {
-    showToast('❌ Emplacement bloqué !');
-    return;
-  }
-
-  if (d.mode === 'place') {
-    if (getBusyBuilders() >= MAX_BUILDERS) {
-      showToast('👷 Ton paysan est déjà occupé !');
-      state.draft = null;
-      updateDraftUI();
-      return;
-    }
-    if (getBuildingCount(d.type) >= def.maxCount) {
-      showToast(`Limite atteinte : ${def.maxCount} ${def.name} max.`);
-      state.draft = null;
-      updateDraftUI();
-      return;
-    }
-    if (state.wood < def.costWood || state.food < def.costFood || state.gold < (def.costGold || 0)) {
-      showToast('❌ Ressources insuffisantes !');
-      return;
-    }
-    state.wood -= def.costWood;
-    state.food -= def.costFood;
-    state.gold -= (def.costGold || 0);
-    const nb = {
-      id: Date.now(),
-      type: d.type,
-      gx: d.gx,
-      gy: d.gy,
-      level: 1,
-      buildTotal: def.buildTime,
-      buildEnd: Date.now() + def.buildTime * 1000
-    };
-    state.buildings.push(nb);
-    state.draft = null;
-    needsSort = true;
-    saveGame();
-    refreshBuildCarousel();
-    updateDraftUI();
-    selectBuilding(nb.id);
-    showToast(`🔨 ${def.name} en construction (${Math.round(def.buildTime / 60)} min)`);
-  } else if (d.mode === 'move') {
-    const b = state.buildings.find(x => x.id === d.id);
-    if (b) {
-      b.gx = d.gx;
-      b.gy = d.gy;
-      needsSort = true;
-      saveGame();
-    }
-    const movedId = d.id;
-    state.draft = null;
-    updateDraftUI();
-    selectBuilding(movedId);
-  }
+if (!state.draft) return;
+const d = state.draft, def = CATALOG[d.type];
+if (!canPlace(def.fp, d.gx, d.gy, d.id || null)) { showToast('❌ Emplacement bloqué !'); return; }
+if (d.mode === 'place') {
+const isInstant = def.buildTime === 0;
+if (!isInstant && getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 0/1'); state.draft = null; updateDraftUI(); return; }
+if (getBuildingCount(d.type) >= getMaxCountFor(d.type)) { showToast(`Max (${getMaxCountFor(d.type)})`); state.draft = null; updateDraftUI(); return; }
+if (state.wood < def.costWood || state.food < def.costFood || state.gold < (def.costGold || 0)) { showToast('❌ 🪵 / 🌾 / 🪙'); return; }
+state.wood -= def.costWood; state.food -= def.costFood; state.gold -= (def.costGold || 0);
+const actualBuildTime = isInstant ? 0 : (isTutoActive() ? 3 : def.buildTime);
+const nb = { id: Date.now(), type: d.type, gx: d.gx, gy: d.gy, level: 1, buildTotal: actualBuildTime, buildEnd: actualBuildTime === 0 ? null : (Date.now() + actualBuildTime * 1000) };
+state.buildings.push(nb); needsSort = true; saveGame(); refreshBuildCarousel();
+if (d.type === 'palissade' && getBuildingCount('palissade') < getMaxCountFor('palissade') && state.wood >= def.costWood) {
+for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+if (canPlace(1, d.gx + dx, d.gy + dy)) { startDraft('place', 'palissade', null, { gx: d.gx + dx, gy: d.gy + dy }); return; }
+}
+}
+state.draft = null; updateDraftUI(); updateTutorial(); selectBuilding(nb.id);
+} else {
+const b = state.buildings.find(x => x.id === d.id);
+if (b) { b.gx = d.gx; b.gy = d.gy; needsSort = true; saveGame(); }
+const movedId = d.id; state.draft = null; updateDraftUI(); selectBuilding(movedId);
+}
 };
 
-/* ==================== BOUCLE DE RENDU ==================== */
 const pointers = new Map();
 
-function render() {
-  if (pointers.size === 0 && (Math.abs(state.velX) > 0.1 || Math.abs(state.velY) > 0.1)) {
-    state.camX += state.velX;
-    state.camY += state.velY;
-    state.velX *= 0.90;
-    state.velY *= 0.90;
-  }
-
-  if (needsSort) rebuildRenderList();
-
-  drawMap();
-
-  const now = Date.now();
-  for (let i = 0; i < renderList.length; i++) {
-    const it = renderList[i];
-    if (it.kind === 0) drawTree(it.ref, true);
-    else if (it.kind === 1) drawTree(it.ref, false);
-    else drawBuilding(it.ref, now);
-  }
-
-  if (state.draft) {
-    const d = state.draft;
-    const fp = CATALOG[d.type].fp;
-    const ok = canPlace(fp, d.gx, d.gy, d.id || null);
-    drawFootprint(
-      d.gx, d.gy, fp,
-      ok ? 'rgba(58, 214, 123, 0.36)' : 'rgba(242, 92, 84, 0.44)',
-      ok ? '#3ad67b' : '#f25c54'
-    );
-    drawBuildingSprite(d.type, d.gx, d.gy, 0.85);
-    updateDraftUI();
-  }
-
-  requestAnimationFrame(render);
+function render(ts) {
+if (pointers.size === 0 && (Math.abs(state.velX) > 0.1 || Math.abs(state.velY) > 0.1)) {
+state.camX += state.velX; state.camY += state.velY; state.velX *= 0.90; state.velY *= 0.90;
+}
+if (state.mode === 'battle' && battle) {
+const dt = Math.min(0.05, (ts - battle.lastFrame) / 1000);
+battle.lastFrame = ts; updateBattle(dt); drawBattleScene();
+} else {
+if (needsSort) rebuildRenderList();
+drawMap();
+const now = Date.now();
+for (let i = 0; i < renderList.length; i++) {
+const it = renderList[i];
+if (it.kind === 1) drawTree(it.ref); else drawBuilding(it.ref, now);
+}
+if (state.draft) {
+const d = state.draft, fp = CATALOG[d.type].fp, ok = canPlace(fp, d.gx, d.gy, d.id || null);
+drawFootprint(d.gx, d.gy, fp, ok ? 'rgba(58, 214, 123, 0.36)' : 'rgba(242, 92, 84, 0.44)', ok ? '#3ad67b' : '#f25c54');
+drawBuildingSprite(d.type, d.gx, d.gy, 0.86, 1); updateDraftUI();
+}
+updateTutoArrow();
+}
+requestAnimationFrame(render);
 }
 requestAnimationFrame(render);
 
-/* ==================== MISE À JOUR ÉCONOMIE & HUD ==================== */
+applyLanguage();
+
+document.getElementById('gauge-wood').onclick = () => showToast(`🪵 +${Math.round(getStats().prodWood)}/min`);
+document.getElementById('gauge-food').onclick = () => showToast(`🌾 +${Math.round(getStats().prodFood)}/min`);
+document.getElementById('gauge-gold').onclick = () => showToast(`🪙 +${Math.round(getStats().prodGold)}/min`);
+document.getElementById('empire-card-btn').onclick = () => document.getElementById('btn-settings').click();
+
 setInterval(() => {
-  const now = Date.now();
-  let finishedAny = false;
-  for (const b of state.buildings) {
-    if (b.buildEnd && now >= b.buildEnd) {
-      b.buildEnd = null;
-      finishedAny = true;
-      showToast(`✅ ${CATALOG[b.type].name} terminé !`);
-    }
-  }
-  if (finishedAny) {
-    saveGame();
-    refreshBuildCarousel();
-    if (state.selectedId) selectBuilding(state.selectedId);
-  }
+const now = Date.now();
+let finishedAny = false;
+for (const b of state.buildings) {
+if (b.buildEnd && now >= b.buildEnd) { b.buildEnd = null; finishedAny = true; showToast(`✅ ${bName(b.type)} Nv.${b.level}`); }
+}
+if (finishedAny) { saveGame(); refreshBuildCarousel(); updateTutorial(); if (state.selectedId) selectBuilding(state.selectedId); }
 
-  const s = getStats();
-  state.wood = Math.min(s.cap, state.wood + (s.prodWood / 60) * 0.25);
-  state.food = Math.min(s.cap, state.food + (s.prodFood / 60) * 0.25);
-  state.gold = Math.min(s.cap, state.gold + (s.prodGold / 60) * 0.25);
+if (now >= state.nextTreeSpawn && state.trees.length < MAX_TREES) {
+const gx = 2 + Math.floor(Math.random() * (GRID_SIZE - 4)), gy = 2 + Math.floor(Math.random() * (GRID_SIZE - 4));
+if (canPlace(1, gx, gy)) {
+state.trees.push({ id: `tree_${Date.now()}_${Math.floor(Math.random() * 100)}`, gx, gy, scaleVar: 0.9 + Math.random() * 0.24 });
+needsSort = true; saveGame();
+}
+state.nextTreeSpawn = now + randomTreeDelay();
+}
 
-  document.getElementById('ui-wood').textContent = Math.floor(state.wood);
-  document.getElementById('ui-food').textContent = Math.floor(state.food);
-  document.getElementById('ui-gold').textContent = Math.floor(state.gold);
-  document.getElementById('ui-cap').textContent = s.cap;
-  document.getElementById('ui-cap2').textContent = s.cap;
-  document.getElementById('ui-cap3').textContent = s.cap;
+const s = getStats();
+state.wood = Math.min(s.cap, state.wood + (s.prodWood / 60) * 0.25);
+state.food = Math.min(s.cap, state.food + (s.prodFood / 60) * 0.25);
+state.gold = Math.min(s.cap, state.gold + (s.prodGold / 60) * 0.25);
 
-  document.getElementById('bar-wood').style.width = `${Math.min(100, (state.wood / s.cap) * 100)}%`;
-  document.getElementById('bar-food').style.width = `${Math.min(100, (state.food / s.cap) * 100)}%`;
-  document.getElementById('bar-gold').style.width = `${Math.min(100, (state.gold / s.cap) * 100)}%`;
+document.getElementById('ui-wood').textContent = Math.floor(state.wood);
+document.getElementById('ui-food').textContent = Math.floor(state.food);
+document.getElementById('ui-gold').textContent = Math.floor(state.gold);
+document.getElementById('ui-cap').textContent = s.cap;
+document.getElementById('ui-cap2').textContent = s.cap;
+document.getElementById('ui-cap3').textContent = s.cap;
+document.getElementById('bar-wood').style.width = `${Math.min(100, (state.wood / s.cap) * 100)}%`;
+document.getElementById('bar-food').style.width = `${Math.min(100, (state.food / s.cap) * 100)}%`;
+document.getElementById('bar-gold').style.width = `${Math.min(100, (state.gold / s.cap) * 100)}%`;
+document.getElementById('ui-year').textContent = s.year;
+document.getElementById('ui-era').textContent = s.era;
+document.getElementById('ui-renown').textContent = state.renown;
+document.getElementById('ui-army-badge').textContent = `${getArmyCount()}/${getArmyCap()}`;
 
-  document.getElementById('ui-wood-rate').textContent = `+${Math.round(s.prodWood)}/min`;
-  document.getElementById('ui-food-rate').textContent = `+${Math.round(s.prodFood)}/min`;
-  document.getElementById('ui-gold-rate').textContent = `+${Math.round(s.prodGold)}/min`;
-
-  document.getElementById('ui-year').textContent = s.year;
-  document.getElementById('ui-era').textContent = s.era;
-
-  const freeBuilders = MAX_BUILDERS - getBusyBuilders();
-  const builderEl = document.getElementById('ui-builder');
-  builderEl.textContent = freeBuilders > 0 ? `👷 ${freeBuilders}/${MAX_BUILDERS} libre` : `🔨 0/${MAX_BUILDERS} occupé`;
-  builderEl.className = freeBuilders === 0 ? 'builder-busy' : '';
+const freeBuilders = MAX_BUILDERS - getBusyBuilders();
+const builderEl = document.getElementById('ui-builder');
+builderEl.textContent = freeBuilders > 0 ? `👷 ${freeBuilders}/${MAX_BUILDERS}` : `🔨 0/${MAX_BUILDERS}`;
+builderEl.className = freeBuilders === 0 ? 'builder-busy' : '';
 }, 250);
 
 setInterval(saveGame, 5000);
 
-/* ==================== CONTRÔLES TACTILES & SOURIS ==================== */
-let moved = false, draggingDraft = false;
-let lastX = 0, lastY = 0, pinchDist = 0;
-let grabOffX = 0, grabOffY = 0;
+let moved = false, draggingDraft = false, lastX = 0, lastY = 0, pinchDist = 0, pinchMidX = 0, pinchMidY = 0, grabOffX = 0, grabOffY = 0;
 
 canvas.addEventListener('pointerdown', e => {
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  state.velX = 0;
-  state.velY = 0;
-
-  if (pointers.size === 1) {
-    moved = false;
-    draggingDraft = false;
-    lastX = e.clientX;
-    lastY = e.clientY;
-
-    if (state.draft) {
-      const g = screenToGrid(e.clientX, e.clientY);
-      const fp = CATALOG[state.draft.type].fp;
-      if (g.gx >= state.draft.gx - 0.8 && g.gx <= state.draft.gx + fp + 0.8 &&
-          g.gy >= state.draft.gy - 0.8 && g.gy <= state.draft.gy + fp + 0.8) {
-        draggingDraft = true;
-        grabOffX = g.gx - state.draft.gx;
-        grabOffY = g.gy - state.draft.gy;
-      }
-    }
-  } else if (pointers.size === 2) {
-    moved = true;
-    draggingDraft = false;
-    const pts = [...pointers.values()];
-    pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-  }
+const pt = getLocalPoint(e);
+pointers.set(e.pointerId, pt);
+state.velX = 0; state.velY = 0;
+if (pointers.size === 1) {
+moved = false; draggingDraft = false; lastX = pt.x; lastY = pt.y;
+if (state.mode === 'village' && state.draft) {
+const g = screenToGrid(pt.x, pt.y), fp = CATALOG[state.draft.type].fp;
+if (g.gx >= state.draft.gx - 0.8 && g.gx <= state.draft.gx + fp + 0.8 && g.gy >= state.draft.gy - 0.8 && g.gy <= state.draft.gy + fp + 0.8) {
+draggingDraft = true; grabOffX = g.gx - state.draft.gx; grabOffY = g.gy - state.draft.gy;
+}
+}
+} else if (pointers.size === 2) {
+moved = true; draggingDraft = false;
+const pts = [...pointers.values()];
+pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+pinchMidX = (pts[0].x + pts[1].x) / 2; pinchMidY = (pts[0].y + pts[1].y) / 2;
+}
 });
 
 canvas.addEventListener('pointermove', e => {
-  if (pointers.has(e.pointerId)) {
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  }
-
-  if (pointers.size === 2) {
-    const pts = [...pointers.values()];
-    const newDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-    if (pinchDist > 0) {
-      state.zoom = Math.max(0.28, Math.min(1.5, state.zoom * (newDist / pinchDist)));
-    }
-    pinchDist = newDist;
-    return;
-  }
-
-  if (pointers.size !== 1) return;
-  const dx = e.clientX - lastX;
-  const dy = e.clientY - lastY;
-  if (Math.hypot(dx, dy) > 5) moved = true;
-
-  if (draggingDraft && state.draft) {
-    const g = screenToGrid(e.clientX, e.clientY);
-    const fp = CATALOG[state.draft.type].fp;
-    state.draft.gx = clampGrid(Math.round(g.gx - grabOffX), fp);
-    state.draft.gy = clampGrid(Math.round(g.gy - grabOffY), fp);
-  } else if (moved) {
-    state.camX += dx;
-    state.camY += dy;
-    state.velX = dx * 0.85;
-    state.velY = dy * 0.85;
-  }
-  lastX = e.clientX;
-  lastY = e.clientY;
+const pt = getLocalPoint(e);
+if (pointers.has(e.pointerId)) pointers.set(e.pointerId, pt);
+if (pointers.size === 2) {
+const pts = [...pointers.values()], newDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+const midX = (pts[0].x + pts[1].x) / 2, midY = (pts[0].y + pts[1].y) / 2;
+if (pinchDist > 0) { state.camX += midX - pinchMidX; state.camY += midY - pinchMidY; zoomAtPoint(state.zoom * (newDist / pinchDist), midX, midY); }
+pinchDist = newDist; pinchMidX = midX; pinchMidY = midY; return;
+}
+if (pointers.size !== 1) return;
+const dx = pt.x - lastX, dy = pt.y - lastY;
+if (Math.hypot(dx, dy) > 5) moved = true;
+if (draggingDraft && state.draft) {
+const g = screenToGrid(pt.x, pt.y), fp = CATALOG[state.draft.type].fp;
+state.draft.gx = clampGrid(Math.round(g.gx - grabOffX), fp); state.draft.gy = clampGrid(Math.round(g.gy - grabOffY), fp);
+} else if (moved) {
+state.camX += dx; state.camY += dy; state.velX = dx * 0.85; state.velY = dy * 0.85; state.isFullMapView = false;
+}
+lastX = pt.x; lastY = pt.y;
 });
 
 function handlePointerEnd(e) {
-  pointers.delete(e.pointerId);
-  if (pointers.size < 2) pinchDist = 0;
-  if (pointers.size === 0) draggingDraft = false;
+pointers.delete(e.pointerId);
+if (pointers.size < 2) pinchDist = 0;
+if (pointers.size === 0) draggingDraft = false;
 }
 
 canvas.addEventListener('pointercancel', handlePointerEnd);
 canvas.addEventListener('pointerup', e => {
-  const wasSingle = pointers.size === 1;
-  handlePointerEnd(e);
-  if (!wasSingle || moved) return;
+const pt = getLocalPoint(e), wasSingle = pointers.size === 1;
+handlePointerEnd(e);
+if (!wasSingle || moved) return;
+const g = screenToGrid(pt.x, pt.y);
+if (state.mode === 'battle') { deployTroopAt(g.gx, g.gy); return; }
+if (state.draft) {
+const fp = CATALOG[state.draft.type].fp;
+state.draft.gx = clampGrid(Math.round(g.gx - fp / 2), fp); state.draft.gy = clampGrid(Math.round(g.gy - fp / 2), fp); return;
+}
+buildSheet.classList.remove('open');
 
-  const g = screenToGrid(e.clientX, e.clientY);
+let hitBld = null;
+for (let i = state.buildings.length - 1; i >= 0; i--) {
+const b = state.buildings[i], fp = CATALOG[b.type].fp;
+if (g.gx >= b.gx - 0.3 && g.gx <= b.gx + fp + 0.3 && g.gy >= b.gy - 0.3 && g.gy <= b.gy + fp + 0.3) { hitBld = b; break; }
+}
+if (hitBld) { selectBuilding(hitBld.id); return; }
 
-  if (state.draft) {
-    const fp = CATALOG[state.draft.type].fp;
-    state.draft.gx = clampGrid(Math.round(g.gx - fp / 2), fp);
-    state.draft.gy = clampGrid(Math.round(g.gy - fp / 2), fp);
-    return;
-  }
-
-  buildSheet.classList.remove('open');
-
-  let hit = null;
-  for (let i = state.buildings.length - 1; i >= 0; i--) {
-    const b = state.buildings[i];
-    const fp = CATALOG[b.type].fp;
-    if (g.gx >= b.gx - 0.3 && g.gx <= b.gx + fp + 0.3 && g.gy >= b.gy - 0.3 && g.gy <= b.gy + fp + 0.3) {
-      hit = b;
-      break;
-    }
-  }
-  selectBuilding(hit ? hit.id : null);
+let hitTree = null;
+for (let i = state.trees.length - 1; i >= 0; i--) {
+const tr = state.trees[i];
+if (g.gx >= tr.gx - 0.25 && g.gx <= tr.gx + 1.25 && g.gy >= tr.gy - 0.25 && g.gy <= tr.gy + 1.25) { hitTree = tr; break; }
+}
+if (hitTree) { selectTree(hitTree.id); return; }
+clearSelection();
 });
 
 canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  state.zoom = Math.max(0.28, Math.min(1.5, state.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+e.preventDefault();
+const pt = getLocalPoint(e);
+zoomAtPoint(state.zoom * (e.deltaY < 0 ? 1.12 : 0.89), pt.x, pt.y);
 }, { passive: false });
 
-/* ==================== SÉLECTION & AMÉLIORATION (PLAFOND PALAIS) ==================== */
+function clearSelection() {
+state.selectedId = null; state.selectedTreeId = null;
+document.getElementById('sel-bar').classList.remove('visible');
+}
+
+function getMissingBuildingsForPalaisUpgrade() {
+const missing = [];
+for (const [key, def] of Object.entries(CATALOG)) {
+if (!def.buildable || key === 'palais') continue;
+if (getBuildingCount(key) < 1) missing.push(key);
+}
+return missing;
+}
+
 function getUpgradeRequirement(b) {
-  if (b.type === 'palais') return { locked: false };
-  const pLvl = getPalaisLevel();
-  const maxAllowed = pLvl * 2;
-  if (b.level >= maxAllowed) {
-    const reqPalais = Math.floor(b.level / 2) + 1;
-    return { locked: true, reqPalais };
-  }
-  return { locked: false };
+const pLvl = getPalaisLevel();
+if (b.type === 'palais') {
+if (b.level >= 5) return { locked: true, maxAge: true };
+const missing = getMissingBuildingsForPalaisUpgrade();
+if (missing.length > 0) return { locked: true, missingBuildings: missing };
+return { locked: false };
+}
+if (b.type === 'universite') return b.level >= pLvl ? { locked: true, reqPalais: b.level + 1 } : { locked: false };
+if (b.level >= pLvl * 2) return { locked: true, reqPalais: Math.floor(b.level / 2) + 1 };
+return { locked: false };
 }
 
 function getUpgradeCost(b) {
-  const def = CATALOG[b.type];
-  const factor = Math.pow(1.85, b.level);
-  return {
-    wood: Math.round(def.costWood * factor),
-    food: Math.round(def.costFood * factor),
-    gold: Math.round((def.costGold || 20) * factor)
-  };
+const def = CATALOG[b.type], factor = Math.pow(1.85, b.level);
+return {
+wood: Math.round(def.costWood * factor), food: Math.round(def.costFood * factor),
+gold: Math.round((def.costGold || (b.type === 'palissade' ? 0 : 20)) * factor)
+};
 }
 
 function selectBuilding(id) {
-  state.selectedId = id;
-  const bar = document.getElementById('sel-bar');
-  if (!id) { bar.classList.remove('visible'); return; }
-  const b = state.buildings.find(x => x.id === id);
-  if (!b) { bar.classList.remove('visible'); return; }
-
-  const def = CATALOG[b.type];
-  const isBuilding = b.buildEnd && b.buildEnd > Date.now();
-  const cost = getUpgradeCost(b);
-  const req = getUpgradeRequirement(b);
-
-  document.getElementById('sel-thumb').src = def.asset;
-  document.getElementById('sel-title').textContent = `${def.name} • Nv.${b.level}`;
-
-  const upBtn = document.getElementById('btn-upgrade');
-  if (isBuilding) {
-    document.getElementById('sel-sub').textContent = 'Chantier en cours…';
-    upBtn.style.display = 'none';
-  } else if (req.locked) {
-    document.getElementById('sel-sub').textContent = `Plafond atteint (Palais Nv.${req.reqPalais} requis)`;
-    upBtn.style.display = 'flex';
-    upBtn.classList.add('locked');
-    upBtn.textContent = `🔒 Palais Nv.${req.reqPalais}`;
-  } else {
-    document.getElementById('sel-sub').textContent = `🪵${cost.wood}  🌾${cost.food}  🪙${cost.gold}`;
-    upBtn.style.display = 'flex';
-    upBtn.classList.remove('locked');
-    upBtn.textContent = `⬆️ Nv.${b.level + 1}`;
-  }
-  bar.classList.add('visible');
+state.selectedTreeId = null; state.selectedId = id;
+const bar = document.getElementById('sel-bar');
+if (!id) { bar.classList.remove('visible'); return; }
+const b = state.buildings.find(x => x.id === id);
+if (!b) { bar.classList.remove('visible'); return; }
+const def = CATALOG[b.type], isBuilding = b.buildEnd && b.buildEnd > Date.now(), cost = getUpgradeCost(b), req = getUpgradeRequirement(b);
+document.getElementById('sel-thumb').src = def.asset;
+document.getElementById('sel-title').textContent = `${bName(b.type)} • Nv.${b.level}`;
+document.getElementById('btn-train').style.display = (!isBuilding && b.type === 'caserne') ? 'flex' : 'none';
+document.getElementById('btn-research').style.display = (!isBuilding && b.type === 'universite') ? 'flex' : 'none';
+document.getElementById('btn-cut-wood').style.display = 'none';
+document.getElementById('btn-cut-food').style.display = 'none';
+document.getElementById('btn-move').style.display = 'flex';
+const upBtn = document.getElementById('btn-upgrade');
+if (isBuilding) { document.getElementById('sel-sub').textContent = '🔨 ...'; upBtn.style.display = 'none'; }
+else if (req.maxAge) { document.getElementById('sel-sub').textContent = 'MAX'; upBtn.style.display = 'flex'; upBtn.classList.add('locked'); upBtn.textContent = 'MAX'; }
+else if (req.missingBuildings && req.missingBuildings.length > 0) {
+const firstMissing = bName(req.missingBuildings[0]);
+document.getElementById('sel-sub').textContent = `🏗️ ${firstMissing} (${req.missingBuildings.length} manquant${req.missingBuildings.length > 1 ? 's' : ''})`;
+upBtn.style.display = 'flex'; upBtn.classList.add('locked'); upBtn.textContent = `🏗️ ${firstMissing}`;
+}
+else if (req.locked) { document.getElementById('sel-sub').textContent = `🔒 ${bName('palais')} Nv.${req.reqPalais}`; upBtn.style.display = 'flex'; upBtn.classList.add('locked'); upBtn.textContent = `🔒 Nv.${req.reqPalais}`; }
+else { document.getElementById('sel-sub').textContent = `🪵${cost.wood} 🌾${cost.food} 🪙${cost.gold}`; upBtn.style.display = 'flex'; upBtn.classList.remove('locked'); upBtn.textContent = `⬆️ Nv.${b.level + 1}`; }
+bar.classList.add('visible');
 }
 
+function selectTree(treeId) {
+state.selectedId = null; state.selectedTreeId = treeId;
+const bar = document.getElementById('sel-bar'), tr = state.trees.find(x => x.id === treeId);
+if (!tr) { bar.classList.remove('visible'); return; }
+document.getElementById('sel-thumb').src = CATALOG.arbre.asset;
+document.getElementById('sel-title').textContent = bName('arbre');
+document.getElementById('sel-sub').textContent = `+${TREE_YIELD_WOOD} 🪵 / +${TREE_YIELD_FOOD} 🌾`;
+document.getElementById('btn-train').style.display = 'none';
+document.getElementById('btn-research').style.display = 'none';
+document.getElementById('btn-upgrade').style.display = 'none';
+document.getElementById('btn-move').style.display = 'none';
+document.getElementById('btn-cut-wood').style.display = 'flex';
+document.getElementById('btn-cut-wood').textContent = `🪵 +${TREE_YIELD_WOOD}`;
+document.getElementById('btn-cut-food').style.display = 'flex';
+document.getElementById('btn-cut-food').textContent = `🌾 +${TREE_YIELD_FOOD}`;
+bar.classList.add('visible');
+}
+
+function harvestSelectedTree(resourceType) {
+const idx = state.trees.findIndex(x => x.id === state.selectedTreeId);
+if (idx === -1) return;
+state.trees.splice(idx, 1);
+const s = getStats();
+if (resourceType === 'wood') { state.wood = Math.min(s.cap, state.wood + TREE_YIELD_WOOD); showToast(`🪵 +${TREE_YIELD_WOOD}`); }
+else { state.food = Math.min(s.cap, state.food + TREE_YIELD_FOOD); showToast(`🌾 +${TREE_YIELD_FOOD}`); }
+needsSort = true; saveGame(); clearSelection();
+}
+
+document.getElementById('btn-cut-wood').onclick = () => harvestSelectedTree('wood');
+document.getElementById('btn-cut-food').onclick = () => harvestSelectedTree('food');
+
 document.getElementById('btn-upgrade').onclick = () => {
-  const b = state.buildings.find(x => x.id === state.selectedId);
-  if (!b || (b.buildEnd && b.buildEnd > Date.now())) return;
-  const req = getUpgradeRequirement(b);
-  if (req.locked) {
-    showToast(`🔒 Améliore d'abord ton Palais au Nv.${req.reqPalais} !`);
-    return;
-  }
-  if (getBusyBuilders() >= MAX_BUILDERS) {
-    showToast('👷 Ton paysan est déjà occupé !');
-    return;
-  }
-  const cost = getUpgradeCost(b);
-  if (state.wood < cost.wood || state.food < cost.food || state.gold < cost.gold) {
-    showToast('❌ Ressources insuffisantes !');
-    return;
-  }
-  const def = CATALOG[b.type];
-  state.wood -= cost.wood;
-  state.food -= cost.food;
-  state.gold -= cost.gold;
-  b.level++;
-  b.buildTotal = def.buildTime;
-  b.buildEnd = Date.now() + def.buildTime * 1000;
-  saveGame();
-  selectBuilding(b.id);
-  showToast(`⬆️ ${def.name} passe au Nv.${b.level} !`);
+const b = state.buildings.find(x => x.id === state.selectedId);
+if (!b || (b.buildEnd && b.buildEnd > Date.now())) return;
+const req = getUpgradeRequirement(b);
+if (req.maxAge) return;
+if (req.missingBuildings && req.missingBuildings.length > 0) {
+const names = req.missingBuildings.map(k => bName(k)).join(', ');
+showToast(`🏗️ Construis d'abord : ${names}`);
+return;
+}
+if (req.locked) { showToast(`🔒 ${bName('palais')} Nv.${req.reqPalais}`); return; }
+const isInstant = CATALOG[b.type].buildTime === 0;
+if (!isInstant && getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 0/1'); return; }
+const cost = getUpgradeCost(b);
+if (state.wood < cost.wood || state.food < cost.food || state.gold < cost.gold) { showToast('❌ 🪵 / 🌾 / 🪙'); return; }
+state.wood -= cost.wood; state.food -= cost.food; state.gold -= cost.gold; b.level++;
+if (!isInstant) { b.buildTotal = CATALOG[b.type].buildTime; b.buildEnd = Date.now() + CATALOG[b.type].buildTime * 1000; }
+saveGame(); selectBuilding(b.id);
 };
 
 document.getElementById('btn-move').onclick = () => {
-  const b = state.buildings.find(x => x.id === state.selectedId);
-  if (b) startDraft('move', b.type, b);
+const b = state.buildings.find(x => x.id === state.selectedId);
+if (b) startDraft('move', b.type, b);
+};
+document.getElementById('btn-deselect').onclick = clearSelection;
+
+function closeModals() {
+document.getElementById('modal-train').classList.remove('open');
+document.getElementById('modal-research').classList.remove('open');
+document.getElementById('modal-attack').classList.remove('open');
+document.getElementById('modal-settings').classList.remove('open');
+}
+
+function openTrainModal() {
+const cap = getArmyCap(), pLvl = Math.max(1, getPalaisLevel()), tr = t();
+document.getElementById('train-cap').textContent = `${getArmyCount()} / ${cap}`;
+const grid = document.getElementById('troop-grid'); grid.innerHTML = '';
+Object.entries(TROOPS).forEach(([key, def]) => {
+const locked = pLvl < def.unlockPalais, tLvl = state.troopLevels[key] || 1, [tName, tDesc] = tr.troops[key];
+const card = document.createElement('div'); card.className = 'troop-card' + (locked ? ' locked' : '');
+const goldTxt = def.costGold ? ` 🪙${def.costGold}` : '';
+card.innerHTML = `<div class="troop-emoji">${def.emoji}</div><div class="troop-name">${tName} <span style="font-size:10px;color:var(--wood-dark);">Nv.${tLvl}</span></div><div class="troop-desc">${tDesc}</div><div class="troop-count">${locked ? `🔒 ${tr.ages[def.unlockPalais - 1]}` : `${state.army[key] || 0}`}</div><button class="btn-train-one ${locked ? 'locked' : ''}" data-train-key="${key}">${locked ? '🔒' : `+1 (🌾${def.costFood}${goldTxt})`}</button>`;
+card.querySelector('button').onclick = () => {
+if (locked) { showToast(`🔒 ${tr.ages[def.unlockPalais - 1]}`); return; }
+if (getArmyCount() >= getArmyCap()) { showToast(`⛺ ${getArmyCount()}/${getArmyCap()}`); return; }
+if (state.food < def.costFood || state.gold < def.costGold) { showToast('❌ 🌾 / 🪙'); return; }
+state.food -= def.costFood; state.gold -= def.costGold; state.army[key] = (state.army[key] || 0) + 1;
+saveGame(); updateTutorial(); openTrainModal();
+};
+grid.appendChild(card);
+});
+document.getElementById('modal-train').classList.add('open');
+}
+
+function openResearchModal() {
+const pLvl = Math.max(1, getPalaisLevel()), uniLvl = Math.max(1, getUniversiteLevel()), maxTroopLvl = uniLvl * 2, tr = t();
+const grid = document.getElementById('research-grid'); grid.innerHTML = '';
+Object.entries(TROOPS).forEach(([key, def]) => {
+const ageLocked = pLvl < def.unlockPalais, lvl = state.troopLevels[key] || 1, uniLocked = lvl >= maxTroopLvl, [tName] = tr.troops[key];
+const costFood = Math.round(80 * Math.pow(1.75, lvl - 1)), costGold = Math.round(45 * Math.pow(1.75, lvl - 1)), reqUni = Math.floor(lvl / 2) + 1;
+const card = document.createElement('div'); card.className = 'troop-card' + (ageLocked ? ' locked' : '');
+card.innerHTML = `<div class="troop-emoji">${def.emoji}</div><div class="troop-name">${tName} • Nv.${lvl}</div><div class="troop-desc">❤️ ${Math.round(def.hp * (1 + (lvl - 1) * 0.25))} • ⚔️ ${Math.round(def.dmg * (1 + (lvl - 1) * 0.25))}</div><button class="btn-train-one ${ageLocked || uniLocked ? 'locked' : ''}">${ageLocked ? `🔒 ${tr.ages[def.unlockPalais - 1]}` : uniLocked ? `🔒 ${bName('universite')} Nv.${reqUni}` : `⬆️ Nv.${lvl + 1} (🌾${costFood} 🪙${costGold})`}</button>`;
+card.querySelector('button').onclick = () => {
+if (ageLocked) { showToast(`🔒 ${tr.ages[def.unlockPalais - 1]}`); return; }
+if (uniLocked) { showToast(`🔒 ${bName('universite')} Nv.${reqUni}`); return; }
+if (state.food < costFood || state.gold < costGold) { showToast('❌ 🌾 / 🪙'); return; }
+state.food -= costFood; state.gold -= costGold; state.troopLevels[key] = lvl + 1;
+saveGame(); showToast(`📜 ${tName} Nv.${lvl + 1}`); openResearchModal();
+};
+grid.appendChild(card);
+});
+document.getElementById('modal-research').classList.add('open');
+}
+
+document.getElementById('btn-train').onclick = openTrainModal;
+document.getElementById('btn-research').onclick = openResearchModal;
+
+let confirmResetArmed = false;
+document.getElementById('btn-settings').onclick = () => {
+confirmResetArmed = false;
+document.getElementById('set-account-name').textContent = state.account || '—';
+const grid = document.getElementById('lang-grid'); grid.innerHTML = '';
+Object.entries(I18N).forEach(([code, data]) => {
+const btn = document.createElement('button'); btn.className = 'btn-lang' + (state.lang === code ? ' active' : ''); btn.textContent = data.label;
+btn.onclick = () => { state.lang = code; saveGame(); applyLanguage(); document.getElementById('btn-settings').onclick(); };
+grid.appendChild(btn);
+});
+document.getElementById('modal-settings').classList.add('open');
+};
+document.getElementById('btn-switch-account').onclick = () => { closeModals(); openAuthModal('login', ''); };
+document.getElementById('btn-logout-account').onclick = () => {
+saveGame();
+localStorage.removeItem(SESSION_KEY);
+state.account = null;
+closeModals();
+openAuthModal('login', '');
+};
+document.getElementById('btn-set-center').onclick = () => { closeModals(); centerOnVillage(); };
+document.getElementById('btn-set-reset').onclick = () => {
+if (!confirmResetArmed) { confirmResetArmed = true; showToast(t().resetConfirm); return; }
+if (state.account) localStorage.removeItem(accountSaveKey(state.account));
+location.reload();
 };
 
-document.getElementById('btn-deselect').onclick = () => selectBuilding(null);
+function setCombatTab(mode) {
+const isOff = mode === 'offline';
+document.getElementById('tab-offline').classList.toggle('active', isOff);
+document.getElementById('tab-multi').classList.toggle('active', !isOff);
+document.getElementById('combat-panel-offline').style.display = isOff ? 'block' : 'none';
+document.getElementById('combat-panel-multi').style.display = isOff ? 'none' : 'block';
+}
+document.getElementById('tab-offline').onclick = () => setCombatTab('offline');
+document.getElementById('tab-multi').onclick = () => setCombatTab('multi');
 
+document.getElementById('btn-attack').onclick = () => {
+if (isTutoActive() && state.tutoStep < 3) return;
+if (state.draft) btnDraftCancel.onclick();
+buildSheet.classList.remove('open'); clearSelection();
+setCombatTab('offline');
+const list = document.getElementById('village-list'); list.innerHTML = '';
+AI_VILLAGES.forEach(v => {
+const row = document.createElement('div'); row.className = 'village-row';
+row.innerHTML = `<div class="village-info"><h4>${v.name} <span style="font-size:11px;color:var(--ink-soft);">(${v.diff})</span></h4><div class="village-loot"><span>🪵 ${v.loot.wood}</span><span>🌾 ${v.loot.food}</span><span>🪙 ${v.loot.gold}</span><span style="color:#8f5c00;">👑 +${v.renown}</span></div></div><button type="button" class="btn-raid">⚔️ ${t().attack}</button>`;
+row.querySelector('button').onclick = () => startBattle(v.id);
+list.appendChild(row);
+});
+document.getElementById('modal-attack').classList.add('open');
+};
+
+document.getElementById('btn-map-toggle').onclick = () => { if (state.isFullMapView) centerOnVillage(); else fitWholeMap(); };
 document.getElementById('btn-fullscreen').onclick = () => {
-  if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.().catch(() => {});
-  } else {
-    document.exitFullscreen?.().catch(() => {});
-  }
+if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+else document.exitFullscreen?.().catch(() => {});
 };
 
-document.getElementById('zoom-reset').onclick = resetCamera;
+const buildSheet = document.getElementById('build-sheet'), buildCarousel = document.getElementById('build-carousel');
 
-/* ==================== MENU CONSTRUCTION ==================== */
-const buildSheet = document.getElementById('build-sheet');
-const buildCarousel = document.getElementById('build-carousel');
+function isAllowedInTuto(key) {
+if (!isTutoActive()) return true;
+if (state.tutoStep === 0) return key === 'palais';
+if (state.tutoStep === 1) return key === 'bucherons' || key === 'ferme';
+if (state.tutoStep === 2) return key === 'caserne';
+return false;
+}
 
 function refreshBuildCarousel() {
-  buildCarousel.innerHTML = '';
-  Object.entries(CATALOG).forEach(([key, def]) => {
-    if (!def.buildable) return;
-    const count = getBuildingCount(key);
-    const maxed = count >= def.maxCount;
-    const canAfford = state.wood >= def.costWood && state.food >= def.costFood && state.gold >= (def.costGold || 0);
-
-    const card = document.createElement('div');
-    card.className = 'build-card' + (maxed || !canAfford ? ' disabled' : '');
-    const goldTxt = def.costGold ? `<span>🪙${def.costGold}</span>` : '';
-    card.innerHTML = `
-      <div class="build-card-top">
-        <span>⏱️ ${Math.round(def.buildTime / 60)} min</span>
-        <span class="build-card-badge">${count}/${def.maxCount}</span>
-      </div>
-      <img class="build-card-img" src="${def.asset}" alt="${def.name}">
-      <div class="build-card-name">${def.name}</div>
-      <div class="build-card-costs">
-        <span>🪵${def.costWood}</span>
-        <span>🌾${def.costFood}</span>
-        ${goldTxt}
-      </div>
-    `;
-    card.onclick = () => {
-      if (maxed) { showToast(`Tu as déjà ton ${def.name}.`); return; }
-      if (getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 Ton paysan est déjà occupé !'); return; }
-      if (!canAfford) { showToast('❌ Ressources insuffisantes !'); return; }
-      buildSheet.classList.remove('open');
-      startDraft('place', key);
-    };
-    buildCarousel.appendChild(card);
-  });
+buildCarousel.innerHTML = '';
+Object.entries(CATALOG).forEach(([key, def]) => {
+if (!def.buildable) return;
+const count = getBuildingCount(key), maxC = getMaxCountFor(key), maxed = count >= maxC, allowedTuto = isAllowedInTuto(key);
+const canAfford = state.wood >= def.costWood && state.food >= def.costFood && state.gold >= (def.costGold || 0);
+const card = document.createElement('div'); card.dataset.buildKey = key;
+card.className = 'build-card' + (maxed || !canAfford || !allowedTuto ? ' disabled' : '');
+const timeTxt = def.buildTime === 0 ? '⚡ 0s' : `⏱️ ${Math.round(def.buildTime / 60)}m`;
+const foodTxt = def.costFood ? `<span>🌾${def.costFood}</span>` : '', goldTxt = def.costGold ? `<span>🪙${def.costGold}</span>` : '';
+card.innerHTML = `<div class="build-card-top"><span>${timeTxt}</span><span class="build-card-badge">${count}/${maxC}</span></div><img class="build-card-img" src="${def.asset}" alt="${bName(key)}"><div class="build-card-name">${bName(key)}</div><div class="build-card-costs"><span>🪵${def.costWood}</span>${foodTxt}${goldTxt}</div>`;
+card.onclick = () => {
+if (!allowedTuto) return;
+if (maxed) { showToast(`Max (${maxC})`); return; }
+if (def.buildTime > 0 && getBusyBuilders() >= MAX_BUILDERS) { showToast('👷 0/1'); return; }
+if (!canAfford) { showToast('❌ 🪵 / 🌾 / 🪙'); return; }
+buildSheet.classList.remove('open'); startDraft('place', key);
+};
+buildCarousel.appendChild(card);
+});
 }
 
 document.getElementById('btn-build').onclick = () => {
-  if (state.draft) btnDraftCancel.onclick();
-  selectBuilding(null);
-  refreshBuildCarousel();
-  buildSheet.classList.toggle('open');
+if (isTutoActive() && state.tutoStep === 3) return;
+if (state.draft) btnDraftCancel.onclick();
+clearSelection(); refreshBuildCarousel(); buildSheet.classList.toggle('open');
+};
+document.getElementById('btn-sheet-close').onclick = () => buildSheet.classList.remove('open');
+
+/* ===== PATCH FINAL : CARRÉ D'HERBE NET SANS FONDU (MARGE 1.5 PX), TAILLES, TILT_Y, OMBRES & ANCRAGE ===== */
+(function () {
+const GRASS_HALO_ENABLED = true;
+const GRASS_HALO_INTENSITY = 1.0;
+
+function insetPointToward(pt, center, insetPx) {
+const dx = center.x - pt.x;
+const dy = center.y - pt.y;
+const dist = Math.hypot(dx, dy);
+if (dist <= 0.001) return { x: pt.x, y: pt.y };
+const step = Math.min(insetPx, dist * 0.25);
+return { x: pt.x + (dx / dist) * step, y: pt.y + (dy / dist) * step };
+}
+
+function drawTileGrassHalo(gx, gy, fp, isWall = false) {
+if (!GRASS_HALO_ENABLED) return;
+const c = gridToScreen(gx + fp * 0.5, gy + fp * 0.5);
+const cullPad = (fp * TILE_W + 40) * state.zoom;
+if (c.x < -cullPad || c.x > viewW + cullPad || c.y < -cullPad || c.y > viewH + cullPad) return;
+
+const insetPx = 1.5 * state.zoom;
+const p0 = insetPointToward(gridToScreen(gx, gy), c, insetPx);
+const p1 = insetPointToward(gridToScreen(gx + fp, gy), c, insetPx);
+const p2 = insetPointToward(gridToScreen(gx + fp, gy + fp), c, insetPx);
+const p3 = insetPointToward(gridToScreen(gx, gy + fp), c, insetPx);
+const k = GRASS_HALO_INTENSITY;
+
+ctx.save();
+ctx.beginPath();
+ctx.moveTo(p0.x, p0.y);
+ctx.lineTo(p1.x, p1.y);
+ctx.lineTo(p2.x, p2.y);
+ctx.lineTo(p3.x, p3.y);
+ctx.closePath();
+
+ctx.globalCompositeOperation = 'overlay';
+ctx.fillStyle = `rgba(182, 214, 92, ${Math.min(0.6, (isWall ? 0.18 : 0.28) * k).toFixed(3)})`;
+ctx.fill();
+
+ctx.globalCompositeOperation = 'source-over';
+ctx.fillStyle = `rgba(148, 184, 64, ${Math.min(0.45, (isWall ? 0.06 : 0.10) * k).toFixed(3)})`;
+ctx.fill();
+ctx.restore();
+}
+
+function drawAllGrassHalos() {
+if (!GRASS_HALO_ENABLED) return;
+if (state.mode === 'battle' && battle) {
+for (let i = 0; i < battle.buildings.length; i++) {
+const b = battle.buildings[i];
+if (b.hp <= 0) continue;
+drawTileGrassHalo(b.gx, b.gy, CATALOG[b.type].fp, b.type === 'palissade');
+}
+return;
+}
+const movingId = (state.draft && state.draft.mode === 'move') ? state.draft.id : null;
+for (let i = 0; i < state.buildings.length; i++) {
+const b = state.buildings[i];
+if (b.id === movingId) continue;
+drawTileGrassHalo(b.gx, b.gy, CATALOG[b.type].fp, b.type === 'palissade');
+}
+if (state.draft) {
+drawTileGrassHalo(state.draft.gx, state.draft.gy, CATALOG[state.draft.type].fp, state.draft.type === 'palissade');
+}
+}
+
+function buildCutoutShadow(src, forceCutout = false) {
+if (!src || !src.getContext) return;
+const w = src.width, h = src.height;
+const bb = src.bb || [0, 0, w - 1, h - 1];
+const bw = bb[2] - bb[0] + 1, bh = bb[3] - bb[1] + 1;
+const d = src.getContext('2d').getImageData(0, 0, w, h).data;
+
+let isCutout = forceCutout;
+if (!isCutout) {
+let emptyEdgePts = 0;
+for (let i = 1; i <= 9; i++) {
+const t = i / 10;
+const sx = Math.round(bb[0] + bw * (0.08 + 0.40 * t));
+const sy = Math.round(bb[1] + bh * (0.52 + 0.44 * t));
+if (sx >= 0 && sx < w && sy >= 0 && sy < h && d[(sy * w + sx) * 4 + 3] < 40) emptyEdgePts++;
+}
+isCutout = emptyEdgePts >= 3;
+}
+src.isCutout = isCutout;
+if (!isCutout) return;
+
+const sil = document.createElement('canvas');
+sil.width = w; sil.height = h;
+const silCtx = sil.getContext('2d');
+silCtx.drawImage(src, 0, 0);
+silCtx.globalCompositeOperation = 'source-in';
+silCtx.fillStyle = '#142207';
+silCtx.fillRect(0, 0, w, h);
+
+const padX = Math.round(w * 0.35);
+const padY = Math.round(h * 0.25);
+const sc = document.createElement('canvas');
+sc.width = w + padX * 2;
+sc.height = h + padY * 2;
+const sCtx = sc.getContext('2d');
+
+const px = padX + (bb[0] + bb[2]) * 0.5;
+const py = padY + bb[3] - bh * 0.08;
+const hasFilter = 'filter' in sCtx;
+
+sCtx.save();
+sCtx.translate(px, py);
+sCtx.transform(1.0, 0.14, -0.58, 0.42, 0, 0);
+sCtx.translate(-px, -py);
+if (hasFilter) {
+sCtx.filter = 'blur(5px)';
+sCtx.globalAlpha = 0.44;
+sCtx.drawImage(sil, padX, padY);
+} else {
+sCtx.globalAlpha = 0.24;
+sCtx.drawImage(sil, padX - 2, padY + 1);
+sCtx.drawImage(sil, padX + 2, padY - 1);
+}
+sCtx.restore();
+
+sCtx.save();
+sCtx.translate(px, py);
+sCtx.scale(1.02, 0.96);
+sCtx.translate(-px, -py + Math.max(2, bh * 0.015));
+if (hasFilter) {
+sCtx.filter = 'blur(3px)';
+sCtx.globalAlpha = 0.46;
+sCtx.drawImage(sil, padX, padY);
+} else {
+sCtx.globalAlpha = 0.26;
+sCtx.drawImage(sil, padX - 1, padY + 1);
+sCtx.drawImage(sil, padX + 1, padY);
+}
+sCtx.restore();
+
+src.shadowCanvas = sc;
+src.shadowPadX = padX;
+src.shadowPadY = padY;
+}
+
+const _rwb = removeWhiteBg;
+removeWhiteBg = function (img, maxPx) {
+const src = _rwb(img, maxPx);
+if (!(maxPx >= 340)) return src;
+const w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
+const rows = new Uint16Array(h), cols = new Uint16Array(w);
+for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+const k = (y * w + x) * 4, mx = Math.max(d[k], d[k + 1], d[k + 2]), mn = Math.min(d[k], d[k + 1], d[k + 2]);
+if (d[k + 3] > 200 && (mx < 225 || mx - mn > 22)) { rows[y]++; cols[x]++; }
+}
+const tr = Math.max(2, w * 0.01), tc = Math.max(2, h * 0.01);
+let y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+while (y0 < h - 1 && rows[y0] < tr) y0++;
+while (y1 > y0 && rows[y1] < tr) y1--;
+while (x0 < w - 1 && cols[x0] < tc) x0++;
+while (x1 > x0 && cols[x1] < tc) x1--;
+if (x1 > x0 && y1 > y0) src.bb = [x0, y0, x1, y1];
+const isPalaisSrc = Boolean(img && img.src && img.src.includes('palais'));
+buildCutoutShadow(src, isPalaisSrc);
+return src;
 };
 
-document.getElementById('btn-sheet-close').onclick = () => {
-  buildSheet.classList.remove('open');
+for (const k in SPRITES) {
+if (SPRITES[k] && k !== 'sol' && k !== 'arbre') {
+buildCutoutShadow(SPRITES[k], k.startsWith('palais'));
+}
+}
+
+for (const k in CATALOG) {
+if (!CATALOG[k].buildable || k === 'palissade') continue;
+for (let n = 2; n <= 5; n++) {
+const im = new Image();
+im.onload = () => { SPRITES[k + '_nv' + n] = removeWhiteBg(im, CATALOG[k].maxPx); };
+im.src = `./assets/${k}_nv${n}.png`;
+}
+}
+function spriteKey(type, level) {
+for (let l = Math.min(level || 1, 5); l > 1; l--) if (SPRITES[type + '_nv' + l]) return type + '_nv' + l;
+return type;
+}
+
+const SIZE_FIT = {
+palais: 0.92,
+ferme: 1.02,
+bucherons: 0.92,
+mine_or: 1.02,
+caserne: 1.02,
+campement: 1.04,
+universite: 1.04,
+entrepot: 1.02,
+tour: 1.02
 };
+
+const ANCHOR_Y = 0.02;
+const ANCHOR_BY_TYPE = {
+palais: 0.02,
+ferme: 0.10,
+bucherons: 0.08,
+mine_or: 0.15,
+caserne: 0.15,
+campement: 0.14,
+universite: 0.23,
+entrepot: 0.24,
+tour: 0.13
+};
+
+const TILT_Y = 0.74;
+
+function getSpriteRect(type, gx, gy, level) {
+const def = CATALOG[type], fp = def.fp, key = spriteKey(type, level), img = SPRITES[key];
+if (!img) return null;
+const bb = img.bb || [0, 0, img.width - 1, img.height - 1], bw = bb[2] - bb[0] + 1, bh = bb[3] - bb[1] + 1;
+const fw = fp * TILE_W * state.zoom, fit = SIZE_FIT[type] || 1;
+const bump = key === type ? 1 + (Math.min(level || 1, 5) - 1) * 0.025 : 1;
+const sw = fw * 1.14 * bump * fit;
+const sh = (sw * bh / bw) * TILT_Y;
+const k = sw / bw;
+const ky = sh / bh;
+const anchor = ANCHOR_BY_TYPE[type] ?? ANCHOR_Y;
+const centerPt = gridToScreen(gx + fp * 0.5, gy + fp * 0.5);
+const bottom = centerPt.y + fp * TILE_H * 0.5 * state.zoom + ((def.offsetY || 0.0) + anchor) * sh;
+return {
+x: centerPt.x - (bb[0] + bb[2] + 1) / 2 * k,
+y: bottom - (bb[3] + 1) * ky,
+w: img.width * k,
+h: img.height * ky,
+sx: centerPt.x - sw / 2,
+sy: bottom - sh,
+sw,
+sh
+};
+}
+
+drawGroundShadow = function (cx, cy, rx, ry) {
+const w = rx * state.zoom, h = ry * state.zoom;
+ctx.save(); ctx.translate(cx + w * 0.14, cy + h * 0.18); ctx.scale(1, h / w);
+const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w);
+g.addColorStop(0, 'rgba(20,34,10,.28)'); g.addColorStop(.65, 'rgba(20,34,10,.12)'); g.addColorStop(1, 'rgba(20,34,10,0)');
+ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, w, 0, 7); ctx.fill(); ctx.restore();
+};
+
+function drawIsoContactAO(cx, cy, rx, ry) {
+const w = rx * state.zoom, h = ry * state.zoom;
+ctx.save();
+ctx.translate(cx - w * 0.06, cy + h * 0.08);
+ctx.scale(1, h / w);
+const g = ctx.createRadialGradient(0, 0, w * 0.12, 0, 0, w);
+g.addColorStop(0, 'rgba(15, 26, 6, 0.34)');
+g.addColorStop(0.62, 'rgba(15, 26, 6, 0.16)');
+g.addColorStop(1, 'rgba(15, 26, 6, 0)');
+ctx.fillStyle = g;
+ctx.beginPath();
+ctx.arc(0, 0, w, 0, Math.PI * 2);
+ctx.fill();
+ctx.restore();
+}
+
+drawBuildingSprite = function (type, gx, gy, alpha, level = 1) {
+if (type === 'palissade') return drawPalissade(gx, gy, level, alpha, true);
+const def = CATALOG[type], fp = def.fp, c = gridToScreen(gx + fp / 2, gy + fp / 2), r = getSpriteRect(type, gx, gy, level);
+const img = SPRITES[spriteKey(type, level)];
+if (alpha < 1) { ctx.save(); ctx.globalAlpha = alpha; }
+if (r && img && img.shadowCanvas) {
+drawIsoContactAO(c.x, c.y + fp * TILE_H * 0.12 * state.zoom, fp * TILE_W * 0.44, fp * TILE_H * 0.44);
+const k = r.w / img.width, ky = r.h / img.height;
+ctx.drawImage(
+img.shadowCanvas,
+Math.round(r.x - img.shadowPadX * k),
+Math.round(r.y - img.shadowPadY * ky),
+Math.round(img.shadowCanvas.width * k),
+Math.round(img.shadowCanvas.height * ky)
+);
+ctx.drawImage(img, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h));
+} else {
+drawGroundShadow(c.x, c.y + fp * TILE_H * 0.1 * state.zoom, fp * 38.6, fp * 19.3);
+if (r) ctx.drawImage(img, Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h));
+else drawFootprint(gx + 0.25, gy + 0.25, fp - 0.5, '#9e7240', '#472a10');
+}
+if (alpha < 1) ctx.restore();
+return c;
+};
+
+const ZONE = 2;
+function inZone(gx, gy) {
+for (const b of battle.buildings) {
+if (b.hp <= 0) continue;
+const fp = CATALOG[b.type].fp;
+if (gx >= b.gx - ZONE && gx < b.gx + fp + ZONE && gy >= b.gy - ZONE && gy < b.gy + fp + ZONE) return true;
+}
+return false;
+}
+function drawDeployZone() {
+const cells = new Set();
+for (const b of battle.buildings) {
+if (b.hp <= 0) continue;
+const fp = CATALOG[b.type].fp;
+for (let x = b.gx - ZONE; x < b.gx + fp + ZONE; x++) for (let y = b.gy - ZONE; y < b.gy + fp + ZONE; y++)
+if (x >= 1 && y >= 1 && x < GRID_SIZE - 1 && y < GRID_SIZE - 1) cells.add(x * 100 + y);
+}
+ctx.save(); ctx.beginPath();
+for (const k of cells) {
+const x = (k / 100) | 0, y = k % 100, a = gridToScreen(x, y), b = gridToScreen(x + 1, y), c = gridToScreen(x + 1, y + 1), d = gridToScreen(x, y + 1);
+ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
+}
+ctx.fillStyle = 'rgba(240,30,30,.45)'; ctx.fill();
+ctx.strokeStyle = 'rgba(255,90,80,.5)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+}
+deployTroopAt = function (gx, gy) {
+if (!battle || battle.ended) return;
+const key = battle.selectedTroop;
+if (!key || (battle.remaining[key] || 0) <= 0) return;
+if (gx < 1 || gy < 1 || gx > GRID_SIZE - 1 || gy > GRID_SIZE - 1) { showToast('⛔ Hors de l’île !'); return; }
+if (inZone(gx, gy)) { showToast('⛔ Zone rouge : pose interdite !'); return; }
+battle.remaining[key]--;
+const def = TROOPS[key], lvl = state.troopLevels[key] || 1, mult = 1 + (lvl - 1) * 0.25;
+battle.units.push({
+type: key, gx, gy, hp: Math.round(def.hp * mult), maxHp: Math.round(def.hp * mult),
+dmg: Math.round(def.dmg * mult), cooldown: 0, animPhase: Math.random() * 6, swingTimer: 0, moving: false, facing: 1
+});
+renderDeployBar();
+};
+
+canvas.addEventListener('pointerup', e => {
+if (state.mode !== 'village' || moved || state.draft || state.selectedId || state.selectedTreeId) return;
+const p = getLocalPoint(e);
+for (let i = renderList.length - 1; i >= 0; i--) {
+const it = renderList[i];
+if (it.kind !== 2 || it.ref.type === 'palissade') continue;
+const b = it.ref, r = getSpriteRect(b.type, b.gx, b.gy, b.level);
+if (r && p.x > r.sx + r.sw * 0.12 && p.x < r.sx + r.sw * 0.88 && p.y > r.sy + r.sh * 0.1 && p.y < r.sy + r.sh) { selectBuilding(b.id); return; }
+}
+});
+
+const TR = {
+'Forme d’abord des troupes dans ta Caserne !': { en: 'Train troops in your Barracks first!', es: '¡Entrena tropas en tu Cuartel primero!', it: 'Prima addestra truppe nella Caserma!', de: 'Bilde zuerst Truppen in der Kaserne aus!', pt: 'Treina tropas no Quartel primeiro!' },
+'Emplacement bloqué !': { en: 'Spot blocked!', es: '¡Lugar bloqueado!', it: 'Posizione bloccata!', de: 'Platz blockiert!', pt: 'Local bloqueado!' },
+'Hors de l’île !': { en: 'Off the island!', es: '¡Fuera de la isla!', it: 'Fuori dall’isola!', de: 'Außerhalb der Insel!', pt: 'Fora da ilha!' },
+'Zone rouge : pose interdite !': { en: 'Red zone: can’t deploy here!', es: '¡Zona roja: no se puede desplegar!', it: 'Zona rossa: schieramento vietato!', de: 'Rote Zone: Einsatz verboten!', pt: 'Zona vermelha: proibido!' }
+};
+const _toast = showToast;
+showToast = function (m) {
+for (const k in TR) if (m.includes(k) && TR[k][state.lang]) { m = m.replace(k, TR[k][state.lang]); break; }
+_toast(m);
+};
+
+let skip = false, lastSig = '';
+const _dm = drawMap;
+drawMap = function () {
+let sig;
+if (state.mode === 'battle') sig = Math.random();
+else {
+const now = Date.now(); let bs = 0, busy = 0;
+for (const b of state.buildings) { bs += b.gx * 7 + b.gy * 13 + b.level * 31; if (b.buildEnd && b.buildEnd > now) busy = 1; }
+sig = [state.camX | 0, state.camY | 0, state.zoom, viewW, viewH, state.draft ? state.draft.gx + ',' + state.draft.gy + state.draft.type : 0,
+state.selectedId, state.selectedTreeId, bs, state.buildings.length, state.trees.length, loadedCount, Object.keys(SPRITES).length, solVersion, busy ? Math.floor(now / 1000) : 0].join('|');
+}
+skip = sig === lastSig; lastSig = sig;
+if (!skip) {
+_dm();
+drawAllGrassHalos();
+}
+if (state.mode === 'battle' && battle && !battle.ended) drawDeployZone();
+};
+for (const n of ['drawTree', 'drawBuilding', 'drawFootprint', 'drawBuildingSprite']) {
+const f = window[n];
+window[n] = function (...a) { return skip ? undefined : f.apply(this, a); };
+}
+})();
 </script>
+
 </body>
+
 </html>
